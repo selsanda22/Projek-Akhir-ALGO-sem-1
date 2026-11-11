@@ -59,12 +59,37 @@ def login():
         input("Tekan Enter untuk coba lagi...")
         os.system('cls')
 
-# ======================= MENU OWNER =======================
+
+def menu_owner():
+    while True:
+        tampilan_awal()
+        print("MENU UTAMA OWNER".center(55))
+        print("\n1. Kelola Akun Kasir")
+        print("2. Laporan Keuangan")
+        print("3. Ketersediaan Stok")
+        print("4. Kelola Menu")
+        print("5. Logout")
+        pilih = input("\nPilih menu: ")
+
+        if pilih == "1":
+            kelola_kasir()
+        elif pilih == "2":
+            laporan_keuangan()
+        elif pilih == "3":
+            kelola_stok()
+        elif pilih == "4":
+            kelola_menu()
+        elif pilih == "5":
+            print("Logout berhasil.")
+            input("Enter untuk kembali ke login...")
+            login()      
+            return
+        else:
+            print("Pilihan tidak valid!")
+            input("Enter untuk melanjutkan...")
 
 STOK_AWAL = 50
 
-
-# ---------- Fungsi bantu (baca/tulis file) ----------
 
 def simpan_user(user):
     with open("user.csv", "w", newline="") as f:
@@ -128,7 +153,6 @@ def input_tanggal(pesan):
     while True:
         tgl = input(pesan)
         bagian = tgl.split("-")
-        # cek format YYYY-MM-DD tanpa modul datetime
         if (len(bagian) == 3 and len(bagian[0]) == 4 and len(bagian[1]) == 2
                 and len(bagian[2]) == 2 and all(b.isdigit() for b in bagian)
                 and 1 <= int(bagian[1]) <= 12 and 1 <= int(bagian[2]) <= 31):
@@ -137,7 +161,6 @@ def input_tanggal(pesan):
             print("Format salah! Gunakan YYYY-MM-DD, contoh 2026-11-11")
 
 
-# ---------- 1. Kelola Akun Kasir ----------
 
 def kelola_kasir():
     while True:
@@ -182,7 +205,6 @@ def kelola_kasir():
         input("Enter untuk melanjutkan...")
 
 
-# ---------- 2. Laporan Keuangan ----------
 
 def laporan_keuangan():
     tampilan_awal()
@@ -207,8 +229,6 @@ def laporan_keuangan():
         print(f"Total Omzet     : Rp{sum(t['total'] for t in data):,}")
     input("\nEnter untuk kembali...")
 
-
-# ---------- 3. Ketersediaan Stok ----------
 
 def kelola_stok():
     while True:
@@ -246,7 +266,6 @@ def kelola_stok():
         input("Enter untuk melanjutkan...")
 
 
-# ---------- 4. Kelola Menu ----------
 
 def kelola_menu():
     while True:
@@ -284,36 +303,6 @@ def kelola_menu():
             print("Pilihan tidak valid!")
         input("Enter untuk melanjutkan...")
 
-
-# ---------- Menu Utama Owner ----------
-
-def menu_owner():
-    while True:
-        tampilan_awal()
-        print("MENU UTAMA OWNER".center(55))
-        print("\n1. Kelola Akun Kasir")
-        print("2. Laporan Keuangan")
-        print("3. Ketersediaan Stok")
-        print("4. Kelola Menu")
-        print("5. Logout")
-        pilih = input("\nPilih menu: ")
-
-        if pilih == "1":
-            kelola_kasir()
-        elif pilih == "2":
-            laporan_keuangan()
-        elif pilih == "3":
-            kelola_stok()
-        elif pilih == "4":
-            kelola_menu()
-        elif pilih == "5":
-            print("Logout berhasil.")
-            input("Enter untuk kembali ke login...")
-            login()      # kembali ke layar login (sesuai flowchart: LOGOUT)
-            return
-        else:
-            print("Pilihan tidak valid!")
-            input("Enter untuk melanjutkan...")
 
 
 # def menu_kasir():
