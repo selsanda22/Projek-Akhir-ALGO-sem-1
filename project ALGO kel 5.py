@@ -3,26 +3,35 @@ import pandas as pd
 from tabulate import tabulate
 import os
 
-def login():
+def baca_user():
+    user = []
+    try:
+        with open("user.csv", "r") as data:
+            csv_reader = csv.reader(data, delimiter=",")
+            next(csv_reader)
+            for row in csv_reader:
+                user.append({"username": row[0], "password": row[1], "role": row[2]})
+    except FileNotFoundError:
+        print("File user.csv tidak ditemukan")
+    return user
+
+def tampilan_awal():
     os.system('cls')
     lebar = 55
     print("🛒 ================================================= 🛒".center(lebar))
     print("SELAMAT DATANG DI KACHING".center(lebar))
     print("🛒 ================================================= 🛒".center(lebar))
-
     print("LOGIN".center(lebar))
 
-    user =[]
-    with open("user.csv", "r") as data:
-        csv_reader = csv.reader(data, delimiter=",")
-        next(csv_reader)
-        for row in csv_reader:
-            user.append({"username": row[0], "password": row[1], "role": row[2]})
+def login():
+    user = baca_user()
+    if not user:
+        return
 
     while True:
-        username = input("Masukkan Username Anda: ")
+        tampilan_awal()
+        username = input("\nMasukkan Username Anda: ")
         password = input("Masukkan Password Anda: ")
-        login_berhasil = False
         for i in user:
             if i["username"] == username and i["password"] == password:
                 login_berhasil = True
@@ -32,11 +41,10 @@ def login():
                     menu_owner()
                 else:
                     menu_kasir()
-                break
-        if login_berhasil == False:
-            print("Username atau Password Salah")
-            input("Tekan Enter untunk coba lagi...")
-            os.system('cls')
+                return
+        print("Username atau Password Salah")
+        input("Tekan Enter untuk coba lagi...")
+        os.system('cls')
 
 def menu_owner():
     pass  #sementara pass dlu biar ngga eror
