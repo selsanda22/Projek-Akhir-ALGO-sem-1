@@ -19,9 +19,8 @@ def tampilan_awal():
     os.system('cls')
     lebar = 55
     print("🛒 ================================================= 🛒".center(lebar))
-    print("SELAMAT DATANG DI KACHING".center(lebar))
+    print("KACHING".center(lebar))
     print("🛒 ================================================= 🛒".center(lebar))
-    print("LOGIN".center(lebar))
 
 def login():
     user = baca_user()
@@ -29,7 +28,9 @@ def login():
         return
 
     while True:
+        lebar = 55
         tampilan_awal()
+        print("LOGIN".center(lebar))
         username = input("\nMasukkan Username Anda: ")
         password = input("Masukkan Password Anda: ")
         for i in user:
@@ -47,9 +48,11 @@ def login():
         os.system('cls')
 
 def menu_owner():
-    pass  #sementara pass dlu biar ngga eror
+    pass 
 
-def menu_kasir():
-    pass
+# def menu_kasir():
+#     while True:
+#         os.system('cls')
+
 
 login()
