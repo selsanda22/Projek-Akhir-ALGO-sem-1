@@ -16,11 +16,23 @@ def baca_user():
     return user
 
 def tampilan_awal():
-    os.system('cls')
-    lebar = 55
-    print("🛒 ================================================= 🛒".center(lebar))
-    print("KACHING".center(lebar))
-    print("🛒 ================================================= 🛒".center(lebar))
+    os.system('cls' if os.name == 'nt' else 'clear')
+    lebar = 65
+    logo = [
+        "╔═════════════════════════════════════════════════════════════╗",
+        "║                                                             ║",
+        "║     ██╗  ██╗ █████╗  ██████╗██╗  ██╗██╗███╗   ██╗ ██████╗     ║",
+        "║     ██║ ██╔╝██╔══██╗██╔════╝██║  ██║██║████╗  ██║██╔════╝     ║",
+        "║     █████╔╝ ███████║██║     ███████║██║██╔██╗ ██║██║  ███╗    ║",
+        "║     ██╔═██╗ ██╔══██║██║     ██╔══██║██║██║╚██╗██║██║   ██║    ║",
+        "║     ██║  ██╗██║  ██║╚██████╗██║  ██║██║██║ ╚████║╚██████╔╝    ║",
+        "║     ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝ ╚═════╝     ║",
+        "║                                                             ║",
+        "║                                                              ║",
+        "╚═════════════════════════════════════════════════════════════╝"
+    ]
+    for baris in logo:
+        print(baris.center(lebar))
 
 def login():
     user = baca_user()
@@ -47,6 +59,7 @@ def login():
         input("Tekan Enter untuk coba lagi...")
         os.system('cls')
 
+<<<<<<< HEAD
 def transaksi():
     os.system('cls')
     menu = pd.read_csv("menu.csv")
@@ -62,9 +75,40 @@ def rekap_penjualan():
 
 def logout():
     pass
+=======
+>>>>>>> 7d18e66024f7d31d86d29ba6469013db09839542
 
 def menu_owner():
-    pass 
+    while True:
+        tampilan_awal()
+        print("MENU UTAMA OWNER".center(55))
+        print("\n1. Kelola Akun Kasir")
+        print("2. Laporan Keuangan")
+        print("3. Ketersediaan Stok")
+        print("4. Kelola Menu")
+        print("5. Logout")
+        pilih = input("\nPilih menu: ")
+
+        if pilih == "1":
+            kelola_kasir()
+        elif pilih == "2":
+            laporan_keuangan()
+        elif pilih == "3":
+            kelola_stok()
+        elif pilih == "4":
+            kelola_menu()
+        elif pilih == "5":
+            print("Logout berhasil.")
+            input("Enter untuk kembali ke login...")
+            login()      
+            return
+        else:
+            print("Pilihan tidak valid!")
+            input("Enter untuk melanjutkan...")
+
+
+
+
 
 def menu_kasir():
     while True:
