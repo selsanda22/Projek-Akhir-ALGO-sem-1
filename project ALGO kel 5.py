@@ -47,12 +47,49 @@ def login():
         input("Tekan Enter untuk coba lagi...")
         os.system('cls')
 
+def transaksi():
+    os.system('cls')
+    menu = pd.read_csv("menu.csv")
+    penjualan = pd.read_csv("penjualan.csv")
+
+    tampilkan_menu = menu.copy()
+    tampilkan_menu.index += 1
+    print("\nDaftar Menu Kafe Kaching:")
+    print(tabulate(tampilkan_menu, headers='keys', tablefmt='fancy_grid'))
+
+def rekap_penjualan():
+    pass
+
+def logout():
+    pass
+
 def menu_owner():
     pass 
 
-# def menu_kasir():
-#     while True:
-#         os.system('cls')
+def menu_kasir():
+    while True:
+        os.system('cls')
+        tampilan_awal()
+        lebar = 55
+        print("MENU UTAMA (KASIR)".center(lebar))
+        print("1. Transaksi")
+        print("2. Rekap Penjualan")
+        print("3. Logout")
 
+        pilihan = input("Pilih Menu (1/2/3): ")
+
+        if pilihan == "1":
+            os.system('cls')
+            transaksi()
+        elif pilihan == "2":
+            os.system('cls')
+            rekap_penjualan()
+        elif pilihan == "3":
+            os.system('cls')
+            logout()
+        else:
+            os.system('cls')
+            print("Menu Tidak Tersedia")
+            input("Enter untuk melanjutkan...")
 
 login()
