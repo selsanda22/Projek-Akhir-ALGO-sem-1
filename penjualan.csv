@@ -1,1 +1,7 @@
-Tanggal,Produk,Jumlah,Harga,Total
+Tanggal,Menu,Jumlah,Harga,Subtotal,Diskon,Total
+2026-11-12 12:01:01,Kopi Susu Kaching,2,18000,36000,1800,34200
+2026-11-12 12:01:01,Chocolate Regal Indulgence,7,20000,140000,7000,133000
+2026-11-12 12:42:20,Ricebowl Chicken Teriyaki,1,27000,27000,0,27000
+2026-11-12 12:42:20,Mix Platter,2,27000,54000,0,54000
+2026-11-12 12:42:20,Matcha Latte,3,22000,66000,0,66000
+2026-11-12 12:53:34,Roti Bakar Coklat Keju,10,15000,150000,7500,142500

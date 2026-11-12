@@ -315,10 +315,191 @@ def menu_owner():
             print("Pilihan tidak valid!")
             input("Enter untuk melanjutkan...")
 
+# ======================= MENU KASIR =======================
 
-# def menu_kasir():
-#     while True:
-#         os.system('cls')
+# ---------- 1. Transaksi ----------
 
+def transaksi():
+    os.system('cls')
+    tampilan_awal()
+    print("TRANSAKSI".center(55))
+    menu = pd.read_csv("menu.csv")
+    penjualan = pd.read_csv("penjualan.csv")
+
+    tampilkan_menu = menu.copy()
+    tampilkan_menu.index += 1
+    print("\nDaftar Menu Kafe Kaching:")
+    print(tabulate(tampilkan_menu, tablefmt='fancy_grid'))
+
+
+    while True:
+        try:
+            jumlah_jenis = int(input("Masukkan Jumlah Jenis Menu yang ingin Dipesan: "))
+        except ValueError:
+            print("Input harus berupa angka!")
+        if jumlah_jenis <= 0:
+            print("Pesanan minimal 1 jenis menu !!")
+            input("Enter untuk melanjutkan...")
+            continue 
+        elif jumlah_jenis > len(menu):
+            print("Jenis menu kami tidak sebanyak itu")
+            input("Enter untuk melanjutkan...")
+        break
+        
+    pesanan = []
+
+    for i in range(jumlah_jenis):
+        print(f"\nOrderan Menu ke-{i+1}")
+        while True:
+            try:
+                nomor_menu = int(input("Masukkan Nomor Menu: "))
+                if nomor_menu < 0 or nomor_menu > len(menu):
+                    print("Nomor menu tidak tersedia")
+                    continue
+
+                jumlah = int(input("Masukkan jumlah pesanan: "))
+                if jumlah <= 0:
+                        print("Jumlah pesanan minimal 1 porsi")
+                        continue
+            except ValueError:
+                print("Input harus berupa angka!")
+                continue
+                
+            idx = nomor_menu - 1
+
+            stok = int(menu.at[idx, "Stok"])
+            if stok == 0:
+                print("Menu ini telah habis")
+                continue
+            if jumlah > stok:
+                print(f"Stok kurang, saat ini hanya tersisa {stok}")
+                continue
+
+            menu.at[idx, "Stok"] = stok - jumlah
+            harga = int(menu.at[idx, "Harga"])
+            pesanan.append({
+                "menu": menu.at[idx, "Menu"],
+                "jumlah": jumlah,
+                "harga": harga,
+                "subtotal": harga * jumlah,
+            })
+            break
+
+    total_belanja = 0
+    for p in pesanan:
+        total_belanja += p["subtotal"]
+        
+    if total_belanja >= 150000:
+        persen_diskon = 0.05
+    else:
+        persen_diskon = 0
+        
+    total_diskon = 0
+    total_akhir = 0
+    for p in pesanan:
+        p["diskon"] = round(p["subtotal"] * persen_diskon)
+        p["total"] = p["subtotal"] - p["diskon"]
+        total_diskon += p["diskon"]
+        total_akhir += p["total"]
+
+    lebar = 40
+    waktu = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
+    diskon = 0.05
+    print("\n" + "=" * 40)
+    print("STRUK PEMBELIAN".center(lebar))
+    print(f"Waktu : {waktu}")
+    print("=" * 40)
+    for i in pesanan:
+        print(i["menu"])
+        print(f"{i['jumlah']} x Rp.{i['harga']} = Rp{i['subtotal']}")
+    print("-" * 40)
+    print(f"Total Belanja: Rp.{total_belanja}")
+    if persen_diskon == diskon:
+        print(f"Diskon 5% : Rp.{total_diskon}")
+    else:
+        print("Diskon : -")
+    print(f"TOTAL AKHIR : Rp.{total_akhir}")
+    print("-" * 40)
+    print("Terimakasih".center(lebar))
+    print("Selamat Menikmati.. :)".center(lebar))
+
+    data_pesanan = []
+    for p in pesanan:
+        data_pesanan.append({
+            "Tanggal": waktu,
+            "Menu": p["menu"],
+            "Jumlah": p["jumlah"],
+            "Harga": p["harga"],
+            "Subtotal": p["subtotal"],
+            "Diskon": p["diskon"],
+            "Total": p["total"],
+        })
+    pd.DataFrame(data_pesanan).to_csv(
+        "penjualan.csv",
+        mode="a",
+        header=not os.path.exists("penjualan.csv"),
+        index=False,
+    )
+    menu.to_csv("menu.csv", index=False)
+
+    input("\nTekan Enter untuk kembali ke menu...")
+
+# ---------- 2. Rekap Penjualan ----------
+
+def rekap_penjualan():
+    os.system('cls')
+    tampilan_awal()
+    print("REKAP PENJUALAN HARI INI".center(55))
+
+    try:
+        df = pd.read_csv("penjualan.csv")
+    except FileNotFoundError:
+        print("\nBelum ada data penjualan.")
+        input("\nTekan Enter untuk kembali...")
+        return
+    df["Tanggal"] = pd.to_datetime(df["Tanggal"])
+    hari_ini = pd.Timestamp.today().normalize()
+    hasil = df[df["Tanggal"].dt.normalize() == hari_ini]
+    if hasil.empty:
+        print("\nBelum ada penjualan hari ini.")
+    else:
+        print()
+        print(tabulate(hasil, headers="keys", tablefmt="fancy_grid", showindex=False))
+        print(f"\nTotal sebelum diskon : {hasil['Subtotal'].sum()}")
+        print(f"Total diskon         : {hasil['Diskon'].sum()}")
+        print(f"Total pendapatan     : {hasil['Total'].sum()}")
+ 
+    input("\nTekan Enter untuk kembali ke menu...")
+    menu_kasir()
+
+# ---------- Menu Utama Kasir ----------
+
+def menu_kasir():
+    while True:
+        os.system('cls')
+        tampilan_awal()
+        lebar = 55
+        print("MENU UTAMA KASIR".center(lebar))
+        print("1. Transaksi")
+        print("2. Rekap Penjualan")
+        print("3. Logout")
+
+        pilihan = input("Pilih Menu (1/2/3): ")
+
+        if pilihan == "1":
+            transaksi()
+        elif pilihan == "2":
+            rekap_penjualan()
+        elif pilihan == "3":
+            os.system('cls')
+            tampilan_awal()
+            print("Logout Berhasil")
+            input("Tekan Enter untuk Login Kembali...")
+            login()
+            return
+        else:
+            os.system('cls')
+            print("Menu Tidak Tersedia")
+            input("Enter untuk melanjutkan...")
 
 login()
