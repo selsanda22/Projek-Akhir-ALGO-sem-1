@@ -365,7 +365,7 @@ def transaksi():
                 print("Input harus berupa angka!")
                 continue
                 
-            idx = nomor_menu - 1
+            idx = nomor_menu - 1  # tabel tampil mulai dari 1, DataFrame mulai dari 0
 
             stok = int(menu.at[idx, "Stok"])
             if stok == 0:
