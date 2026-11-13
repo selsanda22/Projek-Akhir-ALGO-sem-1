@@ -64,7 +64,34 @@ def login():
         input("Tekan Enter untuk coba lagi...")
         os.system('cls')
 
-# ======================= MENU OWNER =======================
+#MENU OWNER
+def menu_owner():
+    while True:
+        tampilan_awal()
+        print("MENU UTAMA OWNER".center(55))
+        print("\n1. Kelola Akun Kasir")
+        print("2. Laporan Keuangan")
+        print("3. Ketersediaan Stok")
+        print("4. Kelola Menu")
+        print("5. Logout")
+        pilih = input("\nPilih menu: ")
+
+        if pilih == "1":
+            kelola_kasir()
+        elif pilih == "2":
+            laporan_keuangan()
+        elif pilih == "3":
+            kelola_stok()
+        elif pilih == "4":
+            kelola_menu()
+        elif pilih == "5":
+            print("Logout berhasil.")
+            input("Enter untuk kembali ke login...")
+            login()      
+            return
+        else:
+            print("Pilihan tidak valid!")
+            input("Enter untuk melanjutkan...")
 
 STOK_AWAL = 50
 
@@ -133,7 +160,6 @@ def input_tanggal(pesan):
     while True:
         tgl = input(pesan)
         bagian = tgl.split("-")
-        # cek format YYYY-MM-DD tanpa modul datetime
         if (len(bagian) == 3 and len(bagian[0]) == 4 and len(bagian[1]) == 2
                 and len(bagian[2]) == 2 and all(b.isdigit() for b in bagian)
                 and 1 <= int(bagian[1]) <= 12 and 1 <= int(bagian[2]) <= 31):
@@ -199,10 +225,8 @@ def laporan_keuangan():
         input("Enter untuk kembali...")
         return
 
-    # Proses laporan
     data = [t for t in baca_transaksi() if awal <= t["tanggal"] <= akhir]
 
-    # Output total omzet & transaksi
     if not data:
         print("\nTidak ada transaksi pada periode tersebut.")
     else:
@@ -290,36 +314,6 @@ def kelola_menu():
         input("Enter untuk melanjutkan...")
 
 
-# ---------- Menu Utama Owner ----------
-
-def menu_owner():
-    while True:
-        tampilan_awal()
-        print("MENU UTAMA OWNER".center(55))
-        print("\n1. Kelola Akun Kasir")
-        print("2. Laporan Keuangan")
-        print("3. Ketersediaan Stok")
-        print("4. Kelola Menu")
-        print("5. Logout")
-        pilih = input("\nPilih menu: ")
-
-        if pilih == "1":
-            kelola_kasir()
-        elif pilih == "2":
-            laporan_keuangan()
-        elif pilih == "3":
-            kelola_stok()
-        elif pilih == "4":
-            kelola_menu()
-        elif pilih == "5":
-            print("Logout berhasil.")
-            input("Enter untuk kembali ke login...")
-            login()      # kembali ke layar login (sesuai flowchart: LOGOUT)
-            return
-        else:
-            print("Pilihan tidak valid!")
-            input("Enter untuk melanjutkan...")
-
 # ======================= MENU KASIR =======================
 
 # ---------- 1. Transaksi ----------
@@ -370,7 +364,7 @@ def transaksi():
                 print("Input harus berupa angka!")
                 continue
                 
-            idx = nomor_menu - 1  # tabel tampil mulai dari 1, DataFrame mulai dari 0
+            idx = nomor_menu - 1
 
             stok = int(menu.at[idx, "Stok"])
             if stok == 0:
