@@ -3,6 +3,11 @@ import pandas as pd
 from tabulate import tabulate
 import os
 
+
+# isdigit() #angka
+# isalpha() #huruf
+
+
 def baca_user():
     user = []
     try:
