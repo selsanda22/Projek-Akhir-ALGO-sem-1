@@ -58,7 +58,7 @@ def login():
                 if i["role"] == "owner":
                     menu_owner()
                 else:
-                    menu_kasir()
+                    menu_kasir(username)
                 return
         print("Username atau Password Salah")
         input("Tekan Enter untuk coba lagi...")
@@ -316,7 +316,93 @@ def kelola_menu():
 
 # ======================= MENU KASIR =======================
 
-# ---------- 1. Transaksi ----------
+# ---------- 1. Lihat Profil ----------
+
+def profil(username):
+    os.system('cls')
+    tampilan_awal()
+    print("PROFIL".center(55))
+    print("Pilih Menu:")
+    print("1. Lihat Profil")
+    print("2. Ubah Password")
+
+    pilihan = input("Pilih Menu (1/2): ")
+
+    if pilihan == "1":
+        lihat_profil(username)
+    elif pilihan == "2":
+        ubah_password(username)
+    else:
+        os.system('cls')
+        print("Menu Tidak Tersedia")
+        input("Enter untuk melanjutkan...")
+
+def lihat_profil(username):
+    os.system('cls')
+    tampilan_awal()
+    user = baca_user()
+    for u in user:
+        if u["username"] == username:
+            akun = u
+            break
+    print("Profil Anda".center(55))
+    print(f"Username: {akun['username']}")
+    print(f"Password: {'*' * len(akun['password'])}")
+    lihat = input("\nLihat Password (y/t): ").lower()
+    if lihat == "y":
+        print(f"\nUsername: {akun['username']}")
+        print(f"Password: {akun['password']}")
+    elif lihat == "t":
+        return
+    else:
+        print("Input harus y/t")
+    input("\nTekan Enter untuk kembali...")
+
+def ubah_password(username):
+    os.system('cls')
+    tampilan_awal()
+    user = baca_user()
+    for u in user:
+            if u["username"] == username:
+                pw_lama = u['password']
+                break
+    print("Ubah Password".center(55))
+    while True:
+        pw = input("Maukkan Password Lama Anda (0 untuk batal): ")
+        if pw == "0":
+            return
+        if pw == pw_lama:
+            print("Password benar!")
+            break
+        print("Password Lama Salah")
+    
+    while True:
+            pw_baru = input("Masukkan Password Baru: ")
+            if pw_baru.strip() == "":
+                print("Pasword tidak boleh kosong atau spasi")
+                continue
+            if pw_baru == pw_lama:
+                print("Password tidak boleh sama")
+                continue
+            dipakai = False
+            for u in user:
+                if u['username'] != username and u['password'] == pw_baru:
+                    dipakai = True
+                    break
+            if dipakai:
+                print("Password sudah dipakai kasir lain, pilih yang lain!")
+                continue
+            break
+    
+    for u in user:
+        if u['username'] == username:
+            u['password'] = pw_baru
+            break
+    simpan_user(user)
+    print("\nPassword berhasil diubah")
+    input("Tekan enter untuk kembali ")
+    
+# ---------- 2. Transaksi ----------
 
 def transaksi():
     os.system('cls')
@@ -443,7 +529,7 @@ def transaksi():
 
     input("\nTekan Enter untuk kembali ke menu...")
 
-# ---------- 2. Rekap Penjualan ----------
+# ---------- 3. Rekap Penjualan ----------
 
 def rekap_penjualan():
     os.system('cls')
@@ -471,25 +557,35 @@ def rekap_penjualan():
     input("\nTekan Enter untuk kembali ke menu...")
     menu_kasir()
 
+# ---------- 4. Kelola Member ----------
+
+def kelola_member():
+    pass
+
 # ---------- Menu Utama Kasir ----------
 
-def menu_kasir():
+def menu_kasir(username):
     while True:
         os.system('cls')
         tampilan_awal()
-        lebar = 55
-        print("MENU UTAMA KASIR".center(lebar))
-        print("1. Transaksi")
-        print("2. Rekap Penjualan")
-        print("3. Logout")
+        print("MENU UTAMA KASIR".center(55))
+        print("1. Profil")
+        print("2. Transaksi")
+        print("3. Rekap Penjualan")
+        print("4. Kelola Member")
+        print("5. Logout")
 
-        pilihan = input("Pilih Menu (1/2/3): ")
+        pilihan = input("Pilih Menu (1/2/3/4/5): ")
 
         if pilihan == "1":
-            transaksi()
+            profil(username)
         elif pilihan == "2":
-            rekap_penjualan()
+            transaksi()
         elif pilihan == "3":
+            rekap_penjualan()
+        elif pilihan == "4":
+            kelola_member()
+        elif pilihan == "5":
             os.system('cls')
             tampilan_awal()
             print("Logout Berhasil")
