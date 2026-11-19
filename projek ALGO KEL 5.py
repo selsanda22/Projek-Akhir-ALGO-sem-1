@@ -578,7 +578,7 @@ def menu_kasir(username):
         pilihan = input("Pilih Menu (1/2/3/4/5): ")
 
         if pilihan == "1":
-            profil(username)
+            profil(username) #udh dibenerin
         elif pilihan == "2":
             transaksi()
         elif pilihan == "3":
