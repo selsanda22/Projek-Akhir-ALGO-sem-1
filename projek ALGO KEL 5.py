@@ -404,120 +404,158 @@ def ubah_password(username):
     
 # ---------- 2. Transaksi ----------
 
-def transaksi():
+def transaksi(username):
     os.system('cls')
     tampilan_awal()
     print("TRANSAKSI".center(55))
-    menu = pd.read_csv("menu.csv")
-    penjualan = pd.read_csv("penjualan.csv")
 
+    while True:
+        print("Tipe Pesanan")
+        print("1. Dine In")
+        print("2. Take Away")
+        tipe = input("Pilih Tipe Pesanan (1/2): ")
+        if tipe == "1" or tipe == "2":
+            break
+        print("Masukkan Angka 1 atau 2!")
+
+    no_meja = "-"
+    tipe_pesanan = "Take Away"
+    if tipe == "1":
+        tipe_pesanan = "Dine In"
+        while True:
+            no_meja = input("Masukkan No. Meja: ").strip()
+            if no_meja.isdigit():
+                break
+            print("No Meja Harus Berupa Angka")
+    
+    menu = pd.read_csv("menu.csv")
     tampilkan_menu = menu.copy()
     tampilkan_menu.index += 1
     print("\nDaftar Menu Kafe Kaching:")
-    print(tabulate(tampilkan_menu, tablefmt='fancy_grid'))
+    print(tabulate(tampilkan_menu, headers="keys", tablefmt="fancy_grid"))
 
-
-    while True:
-        try:
-            jumlah_jenis = int(input("Masukkan Jumlah Jenis Menu yang ingin Dipesan: "))
-        except ValueError:
-            print("Input harus berupa angka!")
-        if jumlah_jenis <= 0:
-            print("Pesanan minimal 1 jenis menu !!")
-            input("Enter untuk melanjutkan...")
-            continue 
-        elif jumlah_jenis > len(menu):
-            print("Jenis menu kami tidak sebanyak itu")
-            input("Enter untuk melanjutkan...")
-        break
-        
     pesanan = []
 
-    for i in range(jumlah_jenis):
-        print(f"\nOrderan Menu ke-{i+1}")
+    while True:
+        print(f"\nOrderan Menu ke-{len(pesanan) + 1}")
+        try:
+            no_menu = int(input("Masukkan No Menu yang ingin Dipesan: "))
+            if no_menu <= 0 or no_menu > len(menu):
+                print("No Menu tidak Tersedia")
+                continue
+            jumlah = int(input("Masukkan Jumlah Pesanan: "))
+            if jumlah <= 0:
+                print("Minimal Pembelian 1 Porsi")
+                continue
+        except ValueError:
+            print("Input Harus Berupa Angka!")
+            continue
+
+        idx = no_menu - 1
+        stok = int(menu.at[idx, "Stok"])
+        if stok == 0:
+            print("Menu Telah Habis")
+            continue
+        if jumlah > stok:
+            print(f"Stok kurang, saat ini hanya tersisa {stok} porsi")
+            continue
+
+        menu.at[idx, "Stok"] = stok - jumlah
+        harga = menu.at[idx, "Harga"]
+
+        pesanan.append({
+            "menu" : menu.at[idx, "Menu"],
+            "jumlah" : jumlah,
+            "harga" : harga,
+            "subtotal" : harga * jumlah,
+        })
+        print("Berhasil Ditambahkan ke Pesanan")
+
         while True:
-            try:
-                nomor_menu = int(input("Masukkan Nomor Menu: "))
-                if nomor_menu < 0 or nomor_menu > len(menu):
-                    print("Nomor menu tidak tersedia")
-                    continue
-
-                jumlah = int(input("Masukkan jumlah pesanan: "))
-                if jumlah <= 0:
-                        print("Jumlah pesanan minimal 1 porsi")
-                        continue
-            except ValueError:
-                print("Input harus berupa angka!")
-                continue
-                
-            idx = nomor_menu - 1
-
-            stok = int(menu.at[idx, "Stok"])
-            if stok == 0:
-                print("Menu ini telah habis")
-                continue
-            if jumlah > stok:
-                print(f"Stok kurang, saat ini hanya tersisa {stok}")
-                continue
-
-            menu.at[idx, "Stok"] = stok - jumlah
-            harga = int(menu.at[idx, "Harga"])
-            pesanan.append({
-                "menu": menu.at[idx, "Menu"],
-                "jumlah": jumlah,
-                "harga": harga,
-                "subtotal": harga * jumlah,
-            })
+            tambah_pesanan = input("Tambah Pesanan? (y/t): ").lower()
+            if tambah_pesanan == "y" or tambah_pesanan == "t":
+                break
+            print("Input Hanya boleh y atau t")
+        if tambah_pesanan == "t":
             break
+
+    persen_dsikon = 0
+    status_member = "Bukan Member"
+    while True:
+        member = input("Punya Member? (y/t): ").lower()
+        if member == "y" or member == "t":
+            break
+        print("Input Hanya Boleh y atau t")
+    if member == "y":
+        while True:
+            no_telp = input("Masukkan No. Telpon Member: ").strip()
+            if not no_telp.isdigit():
+                print("No Telpon harus berupa angka!")
+                continue
+            break
+        data_member = pd.read_csv("member.csv", dtype=str)
+        if no_telp in data_member["Nomor Telpon"]:
+            persen_dsikon = 0.05
+            status_member = "Member"
+        else:
+            print("Member tidak ditemukan")
 
     total_belanja = 0
     for p in pesanan:
         total_belanja += p["subtotal"]
-        
-    if total_belanja >= 150000:
-        persen_diskon = 0.05
-    else:
-        persen_diskon = 0
-        
-    total_diskon = 0
+
+    total_diskon = round(total_belanja * persen_dsikon)
+    jumlah_menu = len(pesanan)
+    diskon_permenu = total_diskon // jumlah_menu
+    sisa = total_diskon % jumlah_menu
+
     total_akhir = 0
-    for p in pesanan:
-        p["diskon"] = round(p["subtotal"] * persen_diskon)
+    for i in range(jumlah_menu):
+        p = pesanan[i]
+        p["diskon"] = diskon_permenu
+        if i == jumlah_menu - 1:
+            p["diskon"] += sisa
         p["total"] = p["subtotal"] - p["diskon"]
-        total_diskon += p["diskon"]
         total_akhir += p["total"]
 
     lebar = 40
     waktu = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
-    diskon = 0.05
-    print("\n" + "=" * 40)
+    print("\n" + "=" * lebar)
     print("STRUK PEMBELIAN".center(lebar))
-    print(f"Waktu : {waktu}")
-    print("=" * 40)
-    for i in pesanan:
-        print(i["menu"])
-        print(f"{i['jumlah']} x Rp.{i['harga']} = Rp{i['subtotal']}")
-    print("-" * 40)
-    print(f"Total Belanja: Rp.{total_belanja}")
-    if persen_diskon == diskon:
+    print(f"\nWaktu: {waktu}")
+    print(f"Kasir: {username}")
+    print(f"Tipe: {tipe_pesanan}")
+    if tipe == "1":
+        print(f"No. Meja: {no_meja}")
+    print("=" * lebar)
+    for p in pesanan:
+        print(p["menu"])
+        print(f"{p['jumlah']} x Rp.{p['harga']} = Rp.{p['subtotal']}")
+    print("-" * lebar)
+    print(f"Total Pesanan: Rp.{total_belanja}")
+    if persen_dsikon > 0:
         print(f"Diskon 5% : Rp.{total_diskon}")
     else:
-        print("Diskon : -")
-    print(f"TOTAL AKHIR : Rp.{total_akhir}")
-    print("-" * 40)
+        print("Diskon: -")
+    print(f"TOTAL AKHIR: Rp.{total_akhir}")
+    print("-" * lebar)
     print("Terimakasih".center(lebar))
-    print("Selamat Menikmati.. :)".center(lebar))
+    print("Selamat Menikmati...:)".center(lebar))
 
-    data_pesanan = []
+    data_pesanan =[]
     for p in pesanan:
         data_pesanan.append({
             "Tanggal": waktu,
+            "Kasir": username,
+            "Tipe": tipe_pesanan,
+            "No Meja": no_meja,
             "Menu": p["menu"],
             "Jumlah": p["jumlah"],
             "Harga": p["harga"],
             "Subtotal": p["subtotal"],
             "Diskon": p["diskon"],
             "Total": p["total"],
+            "Keterangan": status_member,
         })
     pd.DataFrame(data_pesanan).to_csv(
         "penjualan.csv",
@@ -555,12 +593,180 @@ def rekap_penjualan():
         print(f"Total pendapatan     : {hasil['Total'].sum()}")
  
     input("\nTekan Enter untuk kembali ke menu...")
-    menu_kasir()
 
 # ---------- 4. Kelola Member ----------
 
+def lihat_member():
+    os.system('cls')
+    tampilan_awal()
+    print("Daftar Member")
+    member = pd.read_csv("member.csv", dtype=str)
+    if len(member) == 0:
+        print("Belum Ada Member")
+    else:
+        tampil_member = member.copy()
+        tampil_member.index += 1
+        print(tabulate(tampil_member, headers="keys", tablefmt="fancy_grid"))
+    input("\nTekan Enter untuk Kembali")
+
+def tambah_member():
+    os.system('cls')
+    tampilan_awal()
+    print("Tambah Akun Member".center(55))
+    member = pd.read_csv("member.csv", dtype=str)
+    while True:
+        nama = input("Masukkan Nama: ").strip()
+        if not nama.isalpha():
+            print("Nama hanya boleh berisi huruf")
+            continue
+        break
+    while True:
+        nomor = input("Masukkan Nomor Telepon: ").strip()
+        if not nomor.isdigit():
+            print("Nomor Telpon harus berupa angka!")
+            continue
+        if len(nomor) < 10 or len(nomor) > 12:
+            print("Nomor Telpon harus 10 sampai 12 digit")
+            continue
+        if nomor in member["Nomor Telpon"].values:
+            print("Nomor Telpon sudah terdaftar")
+            continue
+        break
+
+    data_baru = pd.DataFrame([{"Nama": nama, "Nomor Telepon": nomor}])
+    data_baru.to_csv("member.csv", mode="a", header=False, index=False)
+    print("Member berhasil ditambahkan!")
+    input("Tekan enter untuk kembali...")
+
+def hapus_member():
+    os.system('cls')
+    tampilan_awal()
+    print("Hapus Akun Member".center(55))
+    member = pd.read_csv("member.csv", dtype=str)
+    if len(member) == 0:
+        print("Blum ada member")
+        input("Tekan enter untuk kembali...")
+        return
+    tampil_member = member.copy()
+    tampil_member.index += 1
+    print(tabulate(tampil_member, headers="keys", tablefmt="fancy_grid"))
+
+    while True:
+        pilih = input("Pilih No. Member yang ingin dihapus (0 untuk batal): ").strip()
+        if not pilih.isdigit():
+            print("Input harus berupa angka!")
+            continue
+        pilih = int(pilih)
+        if pilih == 0:
+            break
+        if pilih > len(member):
+            print("Member tidak ditemukan")
+            continue
+
+        idx = pilih - 1
+        while True:
+            yakin = input(f"Yakin hapus {member.at[idx, 'Nama']}? (y/t)").lower().strip()
+            if yakin == "y" or yakin == "t":
+                break
+            else:
+                print("Input harus berupa y atau t")
+                continue
+        if yakin == "y":
+            data =[]
+            for i in range(len(member)):
+                if i != idx:
+                    data.append({
+                        "Nama": member.at[i, "Nama"],
+                        "Nomor": member.at[i, "Nomor Telpon"],
+                    })
+            member = pd.DataFrame(data, columns=["Nama", "Nomor Telpon"])
+            member.to_csv("member.csv", index=False)
+            print("Member berhasil dihapus!")
+        else:
+            print("Hapus Member dibatalkan")
+        break
+    input("Tekan enter untuk kembali...")
+
+def ubah_member():
+    os.system('cls')
+    tampilan_awal()
+    print("Ubah Akun Member".center(55))
+    member = pd.read_csv("member.csv", dtype=str)
+    if len(member) == 0:
+        print("Belum Ada Member")
+        input("Tekan enter untuk kembali...")
+        return
+
+    tampil = member.copy()
+    tampil.index += 1
+    print(tabulate(tampil, headers="keys", tablefmt="fancy_grid"))
+
+    while True:
+        pilih = input("Pilih No Member yang ingin diubah (0 untuk batal): ").strip()
+        if not pilih.isdigit():
+            print("Input harus berupa angka!")
+            continue
+        pilih = int(pilih)
+        if pilih == 0:
+            break
+        if pilih > len(member):
+            print("Member tidak ditemukan")
+            continue
+
+        idx = pilih - 1
+        while True:
+            nama_baru = input("Masukkan Nama Baru: ").strip()
+            if not nama_baru.isalpha():
+                continue
+            break
+        while True:
+            nomor_baru = input("Masukkan Nomor Telpon Baru: ").strip()
+            if not nomor_baru.isdigit():
+                print("Nomor Telpon harus berupa angka!")
+                continue
+            if len(nomor_baru) < 10 or len(nomor_baru) > 12:
+                print("Nomor Telpon harus 10 sampai 13 digit!")
+                continue
+            dipakai = False
+            for i in range(len(member)):
+                if i != idx and member.at[i, "Nomor Telpon"] == nomor_baru:
+                    dipakai = True
+                    continue
+            if dipakai:
+                print("Nomor Telpon sudah dipakai")
+                continue
+            break
+        member.at[idx, "Nama"] = nama_baru
+        member.at[idx, "Nomor Telpon"] = nomor_baru
+        member.to_csv("member.csv", index=False)
+        print("Data member berhasil diubah")
+        break
+    input("\nTekan enter untuk kembali...")
+
 def kelola_member():
-    pass
+    while True:
+        os.system('cls')
+        tampilan_awal()
+        print("MENU KELOLA MEMBER".center(55))
+        print("1. Lihat Daftar Member")
+        print("2. Tambah Akun Member")
+        print("3. Hapus Akun Member")
+        print("4. Ubah Akun Member")
+        print("5. Kembali")
+        pilihan = input("Pilih Menu (1/2/3/4/5): ").strip()
+        if pilihan == "1":
+            lihat_member()
+        elif pilihan =="2":
+            tambah_member()
+        elif pilihan == "3":
+            hapus_member()
+        elif pilihan == "4":
+            ubah_member()
+        elif pilihan == "5":
+            break
+        else:
+            print("Pilihan Tidak Valid")
+            input("Enter untuk melanjutkan...")
 
 # ---------- Menu Utama Kasir ----------
 
@@ -578,9 +784,9 @@ def menu_kasir(username):
         pilihan = input("Pilih Menu (1/2/3/4/5): ")
 
         if pilihan == "1":
-            profil(username) #udh dibenerin
+            profil(username) 
         elif pilihan == "2":
-            transaksi()
+            transaksi(username)
         elif pilihan == "3":
             rekap_penjualan()
         elif pilihan == "4":

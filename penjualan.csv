@@ -1,10 +1,2 @@
-Tanggal,Menu,Jumlah,Harga,Subtotal,Diskon,Total
-2026-11-12 12:01:01,Kopi Susu Kaching,2,18000,36000,1800,34200
-2026-11-12 12:01:01,Chocolate Regal Indulgence,7,20000,140000,7000,133000
-2026-11-12 12:42:20,Ricebowl Chicken Teriyaki,1,27000,27000,0,27000
-2026-11-12 12:42:20,Mix Platter,2,27000,54000,0,54000
-2026-11-12 12:42:20,Matcha Latte,3,22000,66000,0,66000
-2026-11-12 12:53:34,Roti Bakar Coklat Keju,10,15000,150000,7500,142500
-2026-11-13 09:12:33,Dimsum Mentai,4,25000,100000,5000,95000
-2026-11-13 09:12:33,Kopi Susu Kaching,47,18000,846000,42300,803700
-2026-11-13 10:32:24,Chocolate Regal Indulgence,2,20000,40000,0,40000
+Tanggal,Kasir,Tipe,No Meja,Menu,Jumlah,Harga,Subtotal,Diskon,Total,Keterangan
+2026-11-20 07:55:34,Revi,Dine In,7,Nasi Goreng Spesial,2,27000,54000,0,54000,Bukan Member
