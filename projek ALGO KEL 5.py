@@ -2,12 +2,7 @@ import csv
 import pandas as pd
 from tabulate import tabulate
 import os
-from datetime import date, timedelta
-
-
-# isdigit() #angka
-# isalpha() #huruf
-
+from datetime import date, datetime, timedelta
 
 def baca_user():
     user = []
@@ -94,7 +89,7 @@ def menu_owner():
             print("Pilihan tidak valid!")
             input("Enter untuk melanjutkan...")
 
-stok_awal = 50
+STOK_AWAL = 50
 
 
 # ---------- Fungsi bantu (baca/tulis file) ----------
@@ -240,106 +235,6 @@ def laporan_keuangan():
 
 # ---------- 3. Ketersediaan Stok ----------
 
-JENDELA_HARI = 7     # maksimal berapa hari ke belakang yang dihitung
-BUFFER_PERSEN = 10   # cadangan 10% di atas rata-rata
-
-
-def baca_penjualan():
-    """penjualan.csv -> {(nama menu huruf kecil, tanggal): total jumlah}"""
-    hasil = {}
-    try:
-        with open("penjualan.csv", "r") as f:
-            for row in csv.DictReader(f):
-                bagian = row["Tanggal"][:10].split("-")
-                tgl = date(int(bagian[0]), int(bagian[1]), int(bagian[2]))
-                kunci = (row["Menu"].lower(), tgl)
-                hasil[kunci] = hasil.get(kunci, 0) + int(row["Jumlah"])
-    except FileNotFoundError:
-        print("File penjualan.csv belum ada, belum ada data penjualan.")
-    return hasil
-
-
-def hitung_saran(m, penjualan, hari_ini):
-    """Return (saran, keterangan) untuk satu menu.
-    Rata-rata penjualan maksimal 7 hari terakhir (sampai kemarin) + 10%."""
-    nama = m["nama"].lower()
-    kemarin = hari_ini - timedelta(days=1)
-
-    # cari tanggal pertama menu ini terjual
-    tanggal_jual = []
-    for kunci in penjualan:
-        if kunci[0] == nama:
-            tanggal_jual.append(kunci[1])
-    if len(tanggal_jual) == 0:
-        return stok_awal, "belum ada penjualan, pakai stok awal"
-
-    # mulai hitung dari tanggal pertama terjual, tapi maksimal 7 hari ke belakang
-    awal = min(tanggal_jual)
-    batas = kemarin - timedelta(days=JENDELA_HARI - 1)
-    if awal < batas:
-        awal = batas
-
-    pembagi = (kemarin - awal).days + 1   # jumlah hari yang dihitung
-    if pembagi <= 0:
-        return stok_awal, "baru terjual hari ini, pakai stok awal"
-
-    total = 0
-    for i in range(pembagi):
-        total += penjualan.get((nama, awal + timedelta(days=i)), 0)
-
-    # saran = rata-rata + buffer, dibulatkan ke atas (pakai // dan % saja)
-    atas = total * (100 + BUFFER_PERSEN)
-    bawah = pembagi * 100
-    saran = atas // bawah
-    if atas % bawah != 0:
-        saran += 1
-
-    ket = f"rata-rata {round(total / pembagi, 1)}/hari dari {pembagi} hari"
-    if pembagi < JENDELA_HARI:
-        ket += " (perkiraan kasar)"
-    if total == 0:
-        ket += ", tidak laku"
-    return saran, ket
-
-
-def saran_stok():
-    tampilan_awal()
-    print("SARAN STOK BESOK".center(55))
-    menu = baca_menu()
-    if len(menu) == 0:
-        print("\nBelum ada menu.")
-        return
-    penjualan = baca_penjualan()
-    hari_ini = date.today()
-    berubah = False
-
-    for m in menu:
-        saran, ket = hitung_saran(m, penjualan, hari_ini)
-        selisih = saran - m["stok"]
-        if selisih > 0:
-            tanda = "+" + str(selisih)
-        else:
-            tanda = str(selisih)
-        print(f"\n{m['nama']}: stok {m['stok']}, saran {saran} ({tanda})")
-        print(f"  [{ket}]")
-        if selisih == 0:
-            continue
-        while True:
-            jawab = input("  Terapkan? (y/n): ").strip().lower()
-            if jawab == "y" or jawab == "n":
-                break
-            print("  Input harus y/n!")
-        if jawab == "y":
-            m["stok"] = saran
-            berubah = True
-
-    if berubah:
-        simpan_menu(menu)
-        print("\nStok berhasil diperbarui.")
-    else:
-        print("\nTidak ada perubahan stok.")
-
-
 def kelola_stok():
     while True:
         tampilan_awal()
@@ -371,11 +266,84 @@ def kelola_stok():
                     print("Stok berhasil dikurangi.")
         elif pilih == "3":
             saran_stok()
+            continue
         elif pilih == "4":
             return
         else:
             print("Pilihan tidak valid!")
         input("Enter untuk melanjutkan...")
+
+
+# ---------- 3b. Saran Stok Besok ----------
+
+JENDELA_HARI = 7
+BUFFER_PERSEN = 10
+
+
+def baca_penjualan():
+    hasil = {}
+    try:
+        with open("penjualan.csv", "r", newline="") as f:
+            for row in csv.DictReader(f):
+                bagian = row["Tanggal"][:10].split("-")
+                tgl = date(int(bagian[0]), int(bagian[1]), int(bagian[2]))
+                kunci = (row["Menu"].lower(), tgl)
+                hasil[kunci] = hasil.get(kunci, 0) + int(row["Jumlah"])
+    except FileNotFoundError:
+        print("Belum ada data penjualan!")
+    return hasil
+
+
+def hitung_saran(m, penjualan, hari_ini):
+    kemarin = hari_ini - timedelta(days=1)
+    tgl_jual = [t for (nama, t) in penjualan if nama == m["nama"].lower()]
+    if not tgl_jual:
+        return STOK_AWAL, "belum ada penjualan, pakai stok awal"
+    awal = max(min(tgl_jual), kemarin - timedelta(days=JENDELA_HARI - 1))
+    pembagi = (kemarin - awal).days + 1
+
+    if pembagi <= 0:
+        return STOK_AWAL, "menu baru, pakai stok awal"
+
+    total = 0
+    for i in range(pembagi):
+        total += penjualan.get((m["nama"].lower(), awal + timedelta(days=i)), 0)
+
+    saran = -(-(total * (100 + BUFFER_PERSEN)) // (pembagi * 100))
+
+    ket = f"rata-rata {total / pembagi:.1f}/hari dari {pembagi} hari"
+    if pembagi < JENDELA_HARI:
+        ket += " (perkiraan kasar)"
+    if total == 0:
+        ket += ", tidak laku"
+    return saran, ket
+
+
+def saran_stok():
+    tampilan_awal()
+    print("SARAN STOK BESOK".center(55))
+    menu = baca_menu()
+    penjualan = baca_penjualan()
+    hari_ini = date.today()
+    berubah = False
+
+    for m in menu:
+        saran, ket = hitung_saran(m, penjualan, hari_ini)
+        selisih = saran - m["stok"]
+        print(f"\n{m['nama']}: stok {m['stok']}, saran {saran} ({selisih:+d})")
+        print(f"  [{ket}]")
+        if selisih == 0:
+            continue
+        if input("  Terapkan? (y/n): ").strip().lower() == "y":
+            m["stok"] = saran
+            berubah = True
+
+    if berubah:
+        simpan_menu(menu)
+        print("\nStok berhasil diperbarui.")
+    else:
+        print("\nTidak ada perubahan stok.")
+    input("\nEnter untuk kembali...")
 
 
 # ---------- 4. Kelola Menu ----------
@@ -398,9 +366,9 @@ def kelola_menu():
                 print("Menu sudah ada!")
             else:
                 harga = input_angka("Harga: ")
-                menu.append({"nama": nama, "harga": harga, "stok": stok_awal})
+                menu.append({"nama": nama, "harga": harga, "stok": STOK_AWAL})
                 simpan_menu(menu)
-                print(f"Menu ditambah dengan stok awal {stok_awal}.")
+                print(f"Menu ditambah dengan stok awal {STOK_AWAL}.")
         elif pilih == "2":
             nama = input("Nama menu yang dihapus: ")
             target = next((m for m in menu if m["nama"].lower() == nama.lower()), None)
@@ -555,7 +523,7 @@ def transaksi(username):
             continue
 
         idx = no_menu - 1
-        stok = int(menu.at[idx, "Stok"])
+        stok = int(menu.at[idx, "stok"])
         if stok == 0:
             print("Menu Telah Habis")
             continue
@@ -563,11 +531,11 @@ def transaksi(username):
             print(f"Stok kurang, saat ini hanya tersisa {stok} porsi")
             continue
 
-        menu.at[idx, "Stok"] = stok - jumlah
-        harga = menu.at[idx, "Harga"]
+        menu.at[idx, "stok"] = stok - jumlah
+        harga = menu.at[idx, "harga"]
 
         pesanan.append({
-            "menu" : menu.at[idx, "Menu"],
+            "menu" : menu.at[idx, "nama"],
             "jumlah" : jumlah,
             "harga" : harga,
             "subtotal" : harga * jumlah,
@@ -597,7 +565,7 @@ def transaksi(username):
                 continue
             break
         data_member = pd.read_csv("member.csv", dtype=str)
-        if no_telp in data_member["Nomor Telpon"]:
+        if no_telp in data_member["nomor telpon"]:
             persen_dsikon = 0.05
             status_member = "Member"
         else:
@@ -648,17 +616,17 @@ def transaksi(username):
     data_pesanan =[]
     for p in pesanan:
         data_pesanan.append({
-            "Tanggal": waktu,
-            "Kasir": username,
-            "Tipe": tipe_pesanan,
-            "No Meja": no_meja,
-            "Menu": p["menu"],
-            "Jumlah": p["jumlah"],
-            "Harga": p["harga"],
-            "Subtotal": p["subtotal"],
-            "Diskon": p["diskon"],
-            "Total": p["total"],
-            "Keterangan": status_member,
+            "tanggal": waktu,
+            "kasir": username,
+            "tipe": tipe_pesanan,
+            "no meja": no_meja,
+            "menu": p["menu"],
+            "jumlah": p["jumlah"],
+            "harga": p["harga"],
+            "subtotal": p["subtotal"],
+            "diskon": p["diskon"],
+            "total": p["total"],
+            "keterangan": status_member,
         })
     pd.DataFrame(data_pesanan).to_csv(
         "penjualan.csv",
@@ -731,12 +699,12 @@ def tambah_member():
         if len(nomor) < 10 or len(nomor) > 12:
             print("Nomor Telpon harus 10 sampai 12 digit")
             continue
-        if nomor in member["Nomor Telpon"].values:
+        if nomor in member["nomor telpon"].values:
             print("Nomor Telpon sudah terdaftar")
             continue
         break
 
-    data_baru = pd.DataFrame([{"Nama": nama, "Nomor Telepon": nomor}])
+    data_baru = pd.DataFrame([{"nama": nama, "nomor telepon": nomor}])
     data_baru.to_csv("member.csv", mode="a", header=False, index=False)
     print("Member berhasil ditambahkan!")
     input("Tekan enter untuk kembali...")
@@ -747,7 +715,7 @@ def hapus_member():
     print("Hapus Akun Member".center(55))
     member = pd.read_csv("member.csv", dtype=str)
     if len(member) == 0:
-        print("Blum ada member")
+        print("Belum ada member")
         input("Tekan enter untuk kembali...")
         return
     tampil_member = member.copy()
@@ -768,7 +736,7 @@ def hapus_member():
 
         idx = pilih - 1
         while True:
-            yakin = input(f"Yakin hapus {member.at[idx, 'Nama']}? (y/t)").lower().strip()
+            yakin = input(f"Yakin hapus {member.at[idx, 'nama']}? (y/t)").lower().strip()
             if yakin == "y" or yakin == "t":
                 break
             else:
@@ -779,10 +747,10 @@ def hapus_member():
             for i in range(len(member)):
                 if i != idx:
                     data.append({
-                        "Nama": member.at[i, "Nama"],
-                        "Nomor": member.at[i, "Nomor Telpon"],
+                        "Nama": member.at[i, "nama"],
+                        "Nomor": member.at[i, "nomor telpon"],
                     })
-            member = pd.DataFrame(data, columns=["Nama", "Nomor Telpon"])
+            member = pd.DataFrame(data, columns=["nama", "nomor telpon"])
             member.to_csv("member.csv", index=False)
             print("Member berhasil dihapus!")
         else:
@@ -832,15 +800,15 @@ def ubah_member():
                 continue
             dipakai = False
             for i in range(len(member)):
-                if i != idx and member.at[i, "Nomor Telpon"] == nomor_baru:
+                if i != idx and member.at[i, "nomor telpon"] == nomor_baru:
                     dipakai = True
                     continue
             if dipakai:
                 print("Nomor Telpon sudah dipakai")
                 continue
             break
-        member.at[idx, "Nama"] = nama_baru
-        member.at[idx, "Nomor Telpon"] = nomor_baru
+        member.at[idx, "nama"] = nama_baru
+        member.at[idx, "nomor telpon"] = nomor_baru
         member.to_csv("member.csv", index=False)
         print("Data member berhasil diubah")
         break
