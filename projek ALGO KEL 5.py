@@ -2,7 +2,7 @@ import csv
 import pandas as pd
 from tabulate import tabulate
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 
 # isdigit() #angka
@@ -94,7 +94,7 @@ def menu_owner():
             print("Pilihan tidak valid!")
             input("Enter untuk melanjutkan...")
 
-STOK_AWAL = 50
+stok_awal = 50
 
 
 # ---------- Fungsi bantu (baca/tulis file) ----------
@@ -240,6 +240,106 @@ def laporan_keuangan():
 
 # ---------- 3. Ketersediaan Stok ----------
 
+JENDELA_HARI = 7     # maksimal berapa hari ke belakang yang dihitung
+BUFFER_PERSEN = 10   # cadangan 10% di atas rata-rata
+
+
+def baca_penjualan():
+    """penjualan.csv -> {(nama menu huruf kecil, tanggal): total jumlah}"""
+    hasil = {}
+    try:
+        with open("penjualan.csv", "r") as f:
+            for row in csv.DictReader(f):
+                bagian = row["Tanggal"][:10].split("-")
+                tgl = date(int(bagian[0]), int(bagian[1]), int(bagian[2]))
+                kunci = (row["Menu"].lower(), tgl)
+                hasil[kunci] = hasil.get(kunci, 0) + int(row["Jumlah"])
+    except FileNotFoundError:
+        print("File penjualan.csv belum ada, belum ada data penjualan.")
+    return hasil
+
+
+def hitung_saran(m, penjualan, hari_ini):
+    """Return (saran, keterangan) untuk satu menu.
+    Rata-rata penjualan maksimal 7 hari terakhir (sampai kemarin) + 10%."""
+    nama = m["nama"].lower()
+    kemarin = hari_ini - timedelta(days=1)
+
+    # cari tanggal pertama menu ini terjual
+    tanggal_jual = []
+    for kunci in penjualan:
+        if kunci[0] == nama:
+            tanggal_jual.append(kunci[1])
+    if len(tanggal_jual) == 0:
+        return stok_awal, "belum ada penjualan, pakai stok awal"
+
+    # mulai hitung dari tanggal pertama terjual, tapi maksimal 7 hari ke belakang
+    awal = min(tanggal_jual)
+    batas = kemarin - timedelta(days=JENDELA_HARI - 1)
+    if awal < batas:
+        awal = batas
+
+    pembagi = (kemarin - awal).days + 1   # jumlah hari yang dihitung
+    if pembagi <= 0:
+        return stok_awal, "baru terjual hari ini, pakai stok awal"
+
+    total = 0
+    for i in range(pembagi):
+        total += penjualan.get((nama, awal + timedelta(days=i)), 0)
+
+    # saran = rata-rata + buffer, dibulatkan ke atas (pakai // dan % saja)
+    atas = total * (100 + BUFFER_PERSEN)
+    bawah = pembagi * 100
+    saran = atas // bawah
+    if atas % bawah != 0:
+        saran += 1
+
+    ket = f"rata-rata {round(total / pembagi, 1)}/hari dari {pembagi} hari"
+    if pembagi < JENDELA_HARI:
+        ket += " (perkiraan kasar)"
+    if total == 0:
+        ket += ", tidak laku"
+    return saran, ket
+
+
+def saran_stok():
+    tampilan_awal()
+    print("SARAN STOK BESOK".center(55))
+    menu = baca_menu()
+    if len(menu) == 0:
+        print("\nBelum ada menu.")
+        return
+    penjualan = baca_penjualan()
+    hari_ini = date.today()
+    berubah = False
+
+    for m in menu:
+        saran, ket = hitung_saran(m, penjualan, hari_ini)
+        selisih = saran - m["stok"]
+        if selisih > 0:
+            tanda = "+" + str(selisih)
+        else:
+            tanda = str(selisih)
+        print(f"\n{m['nama']}: stok {m['stok']}, saran {saran} ({tanda})")
+        print(f"  [{ket}]")
+        if selisih == 0:
+            continue
+        while True:
+            jawab = input("  Terapkan? (y/n): ").strip().lower()
+            if jawab == "y" or jawab == "n":
+                break
+            print("  Input harus y/n!")
+        if jawab == "y":
+            m["stok"] = saran
+            berubah = True
+
+    if berubah:
+        simpan_menu(menu)
+        print("\nStok berhasil diperbarui.")
+    else:
+        print("\nTidak ada perubahan stok.")
+
+
 def kelola_stok():
     while True:
         tampilan_awal()
@@ -271,84 +371,11 @@ def kelola_stok():
                     print("Stok berhasil dikurangi.")
         elif pilih == "3":
             saran_stok()
-            continue
         elif pilih == "4":
             return
         else:
             print("Pilihan tidak valid!")
         input("Enter untuk melanjutkan...")
-
-
-# ---------- 3b. Saran Stok Besok ----------
-
-JENDELA_HARI = 7
-BUFFER_PERSEN = 10
-
-
-def baca_penjualan():
-    hasil = {}
-    try:
-        with open("penjualan.csv", "r", newline="") as f:
-            for row in csv.DictReader(f):
-                bagian = row["Tanggal"][:10].split("-")
-                tgl = date(int(bagian[0]), int(bagian[1]), int(bagian[2]))
-                kunci = (row["Menu"].lower(), tgl)
-                hasil[kunci] = hasil.get(kunci, 0) + int(row["Jumlah"])
-    except FileNotFoundError:
-        print("Belum ada data penjualan!")
-    return hasil
-
-
-def hitung_saran(m, penjualan, hari_ini):
-    kemarin = hari_ini - timedelta(days=1)
-    tgl_jual = [t for (nama, t) in penjualan if nama == m["nama"].lower()]
-    if not tgl_jual:
-        return STOK_AWAL, "belum ada penjualan, pakai stok awal"
-    awal = max(min(tgl_jual), kemarin - timedelta(days=JENDELA_HARI - 1))
-    pembagi = (kemarin - awal).days + 1
-
-    if pembagi <= 0:
-        return STOK_AWAL, "menu baru, pakai stok awal"
-
-    total = 0
-    for i in range(pembagi):
-        total += penjualan.get((m["nama"].lower(), awal + timedelta(days=i)), 0)
-
-    saran = -(-(total * (100 + BUFFER_PERSEN)) // (pembagi * 100))
-
-    ket = f"rata-rata {total / pembagi:.1f}/hari dari {pembagi} hari"
-    if pembagi < JENDELA_HARI:
-        ket += " (perkiraan kasar)"
-    if total == 0:
-        ket += ", tidak laku"
-    return saran, ket
-
-
-def saran_stok():
-    tampilan_awal()
-    print("SARAN STOK BESOK".center(55))
-    menu = baca_menu()
-    penjualan = baca_penjualan()
-    hari_ini = date.today()
-    berubah = False
-
-    for m in menu:
-        saran, ket = hitung_saran(m, penjualan, hari_ini)
-        selisih = saran - m["stok"]
-        print(f"\n{m['nama']}: stok {m['stok']}, saran {saran} ({selisih:+d})")
-        print(f"  [{ket}]")
-        if selisih == 0:
-            continue
-        if input("  Terapkan? (y/n): ").strip().lower() == "y":
-            m["stok"] = saran
-            berubah = True
-
-    if berubah:
-        simpan_menu(menu)
-        print("\nStok berhasil diperbarui.")
-    else:
-        print("\nTidak ada perubahan stok.")
-    input("\nEnter untuk kembali...")
 
 
 # ---------- 4. Kelola Menu ----------
@@ -371,9 +398,9 @@ def kelola_menu():
                 print("Menu sudah ada!")
             else:
                 harga = input_angka("Harga: ")
-                menu.append({"nama": nama, "harga": harga, "stok": STOK_AWAL})
+                menu.append({"nama": nama, "harga": harga, "stok": stok_awal})
                 simpan_menu(menu)
-                print(f"Menu ditambah dengan stok awal {STOK_AWAL}.")
+                print(f"Menu ditambah dengan stok awal {stok_awal}.")
         elif pilih == "2":
             nama = input("Nama menu yang dihapus: ")
             target = next((m for m in menu if m["nama"].lower() == nama.lower()), None)
