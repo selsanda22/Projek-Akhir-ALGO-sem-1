@@ -301,8 +301,6 @@ def baca_penjualan():
 
 def hitung_saran(m, penjualan, hari_ini):
     kemarin = hari_ini - timedelta(days=1)
-    # menu.csv tidak punya kolom tanggal_ditambahkan,
-    # jadi dipakai tanggal penjualan pertama menu tsb
     tgl_jual = [t for (nama, t) in penjualan if nama == m["nama"].lower()]
     if not tgl_jual:
         return STOK_AWAL, "belum ada penjualan, pakai stok awal"
