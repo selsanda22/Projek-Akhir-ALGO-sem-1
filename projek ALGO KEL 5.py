@@ -17,23 +17,11 @@ def baca_user():
     return user
 
 def tampilan_awal():
-    os.system('cls' if os.name == 'nt' else 'clear')
-    lebar = 65
-    logo = [
-        "╔═════════════════════════════════════════════════════════════╗",
-        "║                                                             ║",
-        "║     ██╗  ██╗ █████╗  ██████╗██╗  ██╗██╗███╗   ██╗ ██████╗     ║",
-        "║     ██║ ██╔╝██╔══██╗██╔════╝██║  ██║██║████╗  ██║██╔════╝     ║",
-        "║     █████╔╝ ███████║██║     ███████║██║██╔██╗ ██║██║  ███╗    ║",
-        "║     ██╔═██╗ ██╔══██║██║     ██╔══██║██║██║╚██╗██║██║   ██║    ║",
-        "║     ██║  ██╗██║  ██║╚██████╗██║  ██║██║██║ ╚████║╚██████╔╝    ║",
-        "║     ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝ ╚═════╝     ║",
-        "║                                                             ║",
-        "║                                                              ║",
-        "╚═════════════════════════════════════════════════════════════╝"
-    ]
-    for baris in logo:
-        print(baris.center(lebar))
+    os.system('cls')
+    lebar = 55
+    print("🛒 ================================================= 🛒".center(lebar))
+    print("KACHING".center(lebar))
+    print("🛒 ================================================= 🛒".center(lebar))
 
 def login():
     user = baca_user()
@@ -69,7 +57,8 @@ def menu_owner():
         print("2. Laporan Keuangan")
         print("3. Ketersediaan Stok")
         print("4. Kelola Menu")
-        print("5. Logout")
+        print("5. Rekap Penjualan")
+        print("6. Logout")
         pilih = input("\nPilih menu: ")
 
         if pilih == "1":
@@ -81,9 +70,11 @@ def menu_owner():
         elif pilih == "4":
             kelola_menu()
         elif pilih == "5":
+            rekap_penjualan_owner()
+        elif pilih == "6":
             print("Logout berhasil.")
             input("Enter untuk kembali ke login...")
-            login()      
+            login()
             return
         else:
             print("Pilihan tidak valid!")
@@ -627,6 +618,164 @@ def ubah_menu():
             print("\nMenu tidak Ditemukan!")
             input("Tekan Enter Untuk Mencoba Kembali...")
 
+# -------------- 5. Rekap penjualan ------------------
+
+
+def rekap_penjualan_owner():
+    while True:
+        tampilan_awal()
+        print("REKAP PENJUALAN".center(55))
+        print("\n1. Rekap Penjualan Keseluruhan")
+        print("2. Rekap Penjualan Tiap Kasir")
+        print("3. Hapus Transaksi")
+        print("4. Kembali")
+        pilih = input("\nPilih Menu (1-4): ")
+
+        if pilih == "1":
+            tampil_rekap("Hari", "Tanggal", "REKAP PENJUALAN KESELURUHAN")
+        elif pilih == "2":
+            tampil_rekap("Kasir", "Kasir", "REKAP PENJUALAN TIAP KASIR")
+        elif pilih == "3":
+            hapus_transaksi()
+        elif pilih == "4":
+            return
+        else:
+            print("\nPilihan Tidak Valid!")
+            input("Tekan Enter Untuk Kembali...")
+
+
+def tampil_rekap(kolom, label, judul):
+    tampilan_awal()
+    print(judul.center(55))
+
+    try:
+        df = pd.read_csv("penjualan.csv")
+    except FileNotFoundError:
+        print("\nBelum ada data penjualan.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    awal = input_tanggal("\nTanggal awal  (YYYY-MM-DD): ")
+    akhir = input_tanggal("Tanggal akhir (YYYY-MM-DD): ")
+    if awal > akhir:
+        print("Tanggal awal tidak boleh lebih besar dari tanggal akhir!")
+        input("Tekan Enter untuk kembali...")
+        return
+
+    # ambil 10 karakter pertama (YYYY-MM-DD) dari kolom tanggal
+    df["Hari"] = df["Tanggal"].astype(str).str[:10]
+    df = df[(df["Hari"] >= awal) & (df["Hari"] <= akhir)]
+
+    if df.empty:
+        print("\nTidak ada penjualan pada periode tersebut.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    rekap = df.groupby(kolom).agg(
+        Transaksi=("Tanggal", "nunique"),
+        Terjual=("Jumlah", "sum"),
+        Subtotal=("Subtotal", "sum"),
+        Diskon=("Diskon", "sum"),
+        Total=("Total", "sum"),
+    ).reset_index()
+    rekap = rekap.rename(columns={kolom: label})
+
+    print()
+    print(tabulate(rekap, headers="keys", tablefmt="fancy_grid", showindex=False))
+    print(f"\nPeriode             : {awal} s/d {akhir}")
+    print(f"Total Transaksi     : {df['Tanggal'].nunique()}")
+    print(f"Total Item Terjual  : {df['Jumlah'].sum()}")
+    print(f"Total Sebelum Diskon: Rp{df['Subtotal'].sum():,}")
+    print(f"Total Diskon        : Rp{df['Diskon'].sum():,}")
+    print(f"Total Pendapatan    : Rp{df['Total'].sum():,}")
+    input("\nTekan Enter untuk kembali...")
+
+
+def hapus_transaksi():
+    tampilan_awal()
+    print("HAPUS TRANSAKSI".center(55))
+
+    try:
+        df = pd.read_csv("penjualan.csv")
+    except FileNotFoundError:
+        print("\nBelum ada data penjualan.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    tgl = input_tanggal("\nTanggal transaksi (YYYY-MM-DD): ")
+    harian = df[df["Tanggal"].astype(str).str[:10] == tgl]
+    if harian.empty:
+        print("\nTidak ada transaksi pada tanggal tersebut.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    # satu transaksi = satu waktu (kolom tanggal) yang bisa berisi beberapa baris menu
+    daftar = harian.groupby("Tanggal").agg(
+        Kasir=("Kasir", "first"),
+        Tipe=("Tipe", "first"),
+        Item=("Jumlah", "sum"),
+        Total=("Total", "sum"),
+    ).reset_index()
+
+    tabel = []
+    nomor = 1
+    for _, r in daftar.iterrows():
+        tabel.append([nomor, r["Tanggal"], r["Kasir"], r["Tipe"], r["Item"], r["Total"]])
+        nomor += 1
+    print()
+    print(tabulate(tabel, headers=["No", "Waktu", "Kasir", "Tipe", "Item", "Total"],
+                   tablefmt="fancy_grid"))
+
+    while True:
+        pilih = input("\nPilih No Transaksi yang ingin dihapus (0 untuk batal): ").strip()
+        if not pilih.isdigit():
+            print("Input harus berupa angka!")
+            continue
+        pilih = int(pilih)
+        if pilih == 0:
+            return
+        if pilih > len(daftar):
+            print("Transaksi tidak ditemukan")
+            continue
+        break
+
+    waktu = daftar.iloc[pilih - 1]["Tanggal"]
+    detail = df[df["Tanggal"] == waktu]
+
+    print(f"\nDetail Transaksi {waktu}")
+    print(tabulate(detail[["Menu", "Jumlah", "Total"]], headers=["Menu", "Jumlah", "Total"],
+                   tablefmt="grid", showindex=False))
+
+    while True:
+        yakin = input("\nYakin hapus transaksi ini? (y/t): ").lower().strip()
+        if yakin == "y" or yakin == "t":
+            break
+        print("Input harus berupa y atau t")
+    if yakin == "t":
+        print("Hapus transaksi dibatalkan")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    while True:
+        balik = input("Kembalikan stok menu? (y/t): ").lower().strip()
+        if balik == "y" or balik == "t":
+            break
+        print("Input harus berupa y atau t")
+
+    if balik == "y":
+        menu = baca_menu()
+        for _, r in detail.iterrows():
+            for m in menu:
+                if m["nama"].lower() == str(r["Menu"]).lower():
+                    m["stok"] += int(r["Jumlah"])
+                    break
+        simpan_menu(menu)
+
+    df = df[df["Tanggal"] != waktu]
+    df.to_csv("penjualan.csv", index=False)
+    print("\nTransaksi berhasil dihapus!")
+    input("Tekan Enter untuk kembali...")
+    
 # ======================= MENU KASIR =======================
 
 # ---------- 1. Lihat Profil ----------
