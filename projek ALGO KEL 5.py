@@ -1,8 +1,8 @@
 import csv
 import pandas as pd
-from tabulate import tabulate
 import os
 from datetime import date, datetime, timedelta
+
 
 def baca_user():
     user = []
@@ -17,23 +17,11 @@ def baca_user():
     return user
 
 def tampilan_awal():
-    os.system('cls' if os.name == 'nt' else 'clear')
-    lebar = 65
-    logo = [
-        "╔═════════════════════════════════════════════════════════════╗",
-        "║                                                             ║",
-        "║     ██╗  ██╗ █████╗  ██████╗██╗  ██╗██╗███╗   ██╗ ██████╗     ║",
-        "║     ██║ ██╔╝██╔══██╗██╔════╝██║  ██║██║████╗  ██║██╔════╝     ║",
-        "║     █████╔╝ ███████║██║     ███████║██║██╔██╗ ██║██║  ███╗    ║",
-        "║     ██╔═██╗ ██╔══██║██║     ██╔══██║██║██║╚██╗██║██║   ██║    ║",
-        "║     ██║  ██╗██║  ██║╚██████╗██║  ██║██║██║ ╚████║╚██████╔╝    ║",
-        "║     ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝ ╚═════╝     ║",
-        "║                                                             ║",
-        "║                                                              ║",
-        "╚═════════════════════════════════════════════════════════════╝"
-    ]
-    for baris in logo:
-        print(baris.center(lebar))
+    os.system('cls')
+    lebar = 55
+    print("🛒 ================================================= 🛒".center(lebar))
+    print("KACHING".center(lebar))
+    print("🛒 ================================================= 🛒".center(lebar))
 
 def login():
     user = baca_user()
@@ -60,6 +48,50 @@ def login():
         input("Tekan Enter untuk coba lagi...")
         os.system('cls')
 
+def buat_tabel(data, headers=None, showindex=True):
+    """Pengganti tabulate: cetak tabel kotak dari DataFrame atau list of list."""
+    if isinstance(data, pd.DataFrame):
+        if headers is None or headers == "keys":
+            headers = [str(c) for c in data.columns]
+        baris = data.values.tolist()
+        if showindex:
+            baris = [[i] + b for i, b in zip(data.index, baris)]
+            headers = [""] + list(headers)
+    else:
+        baris = [list(b) for b in data]
+        headers = list(headers) if headers else []
+
+    def angka(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+    jumlah_kolom = max([len(headers)] + [len(b) for b in baris])
+    headers = headers + [""] * (jumlah_kolom - len(headers))
+    lebar = [len(str(h)) for h in headers]
+    for b in baris:
+        for i, v in enumerate(b):
+            lebar[i] = max(lebar[i], len(str(v)))
+
+    def garis(kiri, tengah, kanan):
+        return kiri + tengah.join("─" * (w + 2) for w in lebar) + kanan
+
+    def cetak_baris(b):
+        sel = []
+        for i in range(jumlah_kolom):
+            v = b[i] if i < len(b) else ""
+            teks = str(v)
+            teks = teks.rjust(lebar[i]) if angka(v) else teks.ljust(lebar[i])
+            sel.append(" " + teks + " ")
+        return "│" + "│".join(sel) + "│"
+
+    hasil = [garis("╒", "╤", "╕").replace("─", "═"), cetak_baris(headers),
+             garis("╞", "╪", "╡").replace("─", "═")]
+    for n, b in enumerate(baris):
+        if n > 0:
+            hasil.append(garis("├", "┼", "┤"))
+        hasil.append(cetak_baris(b))
+    hasil.append(garis("╘", "╧", "╛").replace("─", "═"))
+    return "\n".join(hasil)
+
 #MENU OWNER
 def menu_owner():
     while True:
@@ -69,7 +101,8 @@ def menu_owner():
         print("2. Laporan Keuangan")
         print("3. Ketersediaan Stok")
         print("4. Kelola Menu")
-        print("5. Logout")
+        print("5. Rekap Penjualan")
+        print("6. Logout")
         pilih = input("\nPilih menu: ")
 
         if pilih == "1":
@@ -81,15 +114,17 @@ def menu_owner():
         elif pilih == "4":
             kelola_menu()
         elif pilih == "5":
+            rekap_penjualan_owner()
+        elif pilih == "6":
             print("Logout berhasil.")
             input("Enter untuk kembali ke login...")
-            login()      
+            login()
             return
         else:
             print("Pilihan tidak valid!")
             input("Enter untuk melanjutkan...")
 
-STOK_AWAL = 50
+stok_awal = 50
 
 
 # ---------- Fungsi bantu (baca/tulis file) ----------
@@ -112,7 +147,7 @@ def baca_menu():
             for row in r:
                 menu.append({"nama": row[0], "harga": int(row[1]), "stok": int(row[2])})
     except FileNotFoundError:
-        pass
+        print("File menu.csv tidak ditemukan")
     return menu
 
 
@@ -139,7 +174,7 @@ def baca_transaksi():
                     "total": int(row[3]),
                 })
     except FileNotFoundError:
-        pass
+        print("File transaksi.csv tidak ditemukan")
     return data
 
 
@@ -170,43 +205,160 @@ def kelola_kasir():
     while True:
         tampilan_awal()
         print("KELOLA AKUN KASIR".center(55))
-        user = baca_user()
-        kasir = [u for u in user if u["role"] == "kasir"]
-        print(tabulate([[i + 1, k["username"], k["password"]] for i, k in enumerate(kasir)],
-                       headers=["No", "Username", "Password"], tablefmt="grid"))
-        print("\n1. Tambah Kasir\n2. Ubah Kasir\n3. Hapus Kasir\n4. Kembali")
-        pilih = input("Pilih: ")
-
+        print("\n1. Lihat Data Akun Kasir")
+        print("2. Tambah Akun Kasir")
+        print("3. Hapus Akun Kasir")
+        print("4. Ubah Akun Kasir")
+        print("5. Kembali")
+        pilih = input("\nPilih Menu (1-5): ")
         if pilih == "1":
-            usn = input("Username baru: ")
-            if any(u["username"] == usn for u in user):
-                print("Username sudah dipakai!")
-            elif usn == "":
-                print("Username tidak boleh kosong!")
-            else:
-                pw = input("Password baru: ")
-                user.append({"username": usn, "password": pw, "role": "kasir"})
-                simpan_user(user)
-                print("Kasir berhasil ditambah.")
-        elif pilih in ("2", "3"):
-            usn = input("Username kasir: ")
-            target = next((u for u in user if u["username"] == usn and u["role"] == "kasir"), None)
-            if target is None:
-                print("Kasir tidak ditemukan!")
-            elif pilih == "2":
-                pw = input("Password baru: ")
-                target["password"] = pw
-                simpan_user(user)
-                print("Password berhasil diubah.")
-            else:
-                user.remove(target)
-                simpan_user(user)
-                print("Kasir berhasil dihapus.")
+            lihat_kasir()
+        elif pilih == "2":
+            tambah_kasir()
+        elif pilih == "3":
+            hapus_kasir()
         elif pilih == "4":
+            ubah_kasir()
+        elif pilih == "5":
             return
         else:
-            print("Pilihan tidak valid!")
-        input("Enter untuk melanjutkan...")
+            print ("\nPilihan Tidak Valid!")
+            input("Tekan Enter Untuk Kembali...")
+        
+def lihat_kasir():
+    user = baca_user()
+    tampilan_awal()
+    print("DATA AKUN KASIR".center(40))
+    data_kasir = []
+    for u in user:
+        if u["role"] == "kasir":
+            data_kasir.append([u["username"], u["password"], u["role"]])
+    if data_kasir:
+        print(buat_tabel(data_kasir, headers=["Username", "Password", "Role"]))
+    else:
+        print("\nBelum Ada Akun Kasir!")
+    input("\nTekan Enter Untuk Kembali...")
+
+def tambah_kasir():
+    user = baca_user()
+    tampilan_awal()
+    print("TAMBAH AKUN KASIR".center(40))
+    while True:
+        username = input("\nMasukkan Username Baru: ")
+        if username == "":
+            print("Username Tidak Boleh Kosong!")
+            continue
+        username_sama = False
+        for u in user:
+            if u["username"] == username:
+                username_sama = True
+                break
+        if username_sama:
+            print("Username Sudah Digunakan!")
+        else:
+            break
+    while True:
+        password = input("Masukkan Password: ")
+        if password == "":
+            print("Password Tidak Boleh Kosong!")
+            continue
+        password_sama = False
+        for u in user:
+            if u["password"] == password:
+                password_sama = True
+                break
+        if password_sama:
+            print("Password Sudah Digunakan!")
+        else:
+            break
+    user.append({"username": username, "password": password, "role": "kasir"})
+    simpan_user(user)
+    print("\nAkun Kasir Berhasil Ditambahkan!")
+    input("Tekan Enter Untuk Kembali...")
+
+def hapus_kasir():
+    user = baca_user()
+    while True:
+        tampilan_awal()
+        print("HAPUS AKUN KASIR".center(40))
+        data_kasir = []
+        for u in user:
+            if u["role"] == "kasir":
+                data_kasir.append([u["username"], u["role"]])
+        if not data_kasir:
+            print("\nTidak Ada Akun Kasir Yang Dihapus!")
+            input("Tekan Enter Untuk Mencoba Kembali...")
+            return
+        print (buat_tabel(data_kasir, headers=["Username", "Role"]))
+        username = input("\nMasukkan Username Yang Ingin Dihapus: ")
+        akun_ditemukan = False
+        for u in user:
+            if u["username"] == username and u["role"] == "kasir":
+                akun_ditemukan = True
+                user.remove(u)
+                break
+        if akun_ditemukan:
+            simpan_user(user)
+            print("\nAkun Kasir Berhasil Dihapus!")
+            input("Tekan Enter Untuk Kembali...")
+            return
+        else:
+            print("\nUsername Tidak Ditemukan!")
+            input("Tekan Enter Untuk Mencoba Kembali...")
+            
+def ubah_kasir():
+    user  = baca_user()
+    while True:
+        tampilan_awal()
+        print("UBAH AKUN KASIR".center(40))
+        data_kasir = []
+        for u in user:
+            if u["role"] == "kasir":
+                data_kasir.append([u["username"], u["role"]])
+        if not data_kasir:
+            print("Tidak Ada Akun Kasir Yang Dapat Diubah!")
+            input("Tekan Enter Untuk Kembali...")
+        print(buat_tabel(data_kasir, headers=["Username", "Role"]))
+        username = input("\nMasukkan Username Yang Ingin Diubah: ")
+        akun_ditemukan = False
+        for u in user:
+            if u["username"] == username and u["role"] == "kasir":
+                akun_ditemukan = True
+                print("\nData Akun Saat Ini")
+                print("Username: ", u["username"])
+                print("Password: ", u["password"])
+                username_baru = input("\nMasukkan Username Baru (kosongkan jika tidak ingin mengubah): ")
+                password_baru = input("Masukkan Password Baru (kosongkan jika tidak ingin mengubah): ")
+                if username_baru == "":
+                    username_baru = u["username"]
+                elif password_baru == "":
+                    password_baru = u["password"]
+                username_sama = False
+                for akun in user:
+                    if akun["username"] == username_baru and akun != u:
+                        username_sama = True
+                        break
+                if username_sama:
+                    print("\nUsername Sudah Digunakan!")
+                    input("Tekan Enter Untuk Mencoba Kembali...")
+                    return
+                password_sama = False
+                for akun in user:
+                    if akun["password"] == password_baru and akun != u:
+                        password_sama = True
+                        break
+                if password_sama:
+                    print("\nPassword Sudah Digunakan!")
+                    input("Tekan Enter Untuk Mencoba Kembali...")
+                    return
+                u["username"] = username_baru
+                u["password"] = password_baru
+                simpan_user(user)
+                print("\nAkun Kasir Berhasil Diubah!")
+                input("Tekan Enter Untuk Kembali...")
+        if not akun_ditemukan:
+            print("\nUsername Tidak Ditemukan!")
+            input("Tekan Enter Untuk Mencoba Kembali...")
 
 
 # ---------- 2. Laporan Keuangan ----------
@@ -226,8 +378,8 @@ def laporan_keuangan():
     if not data:
         print("\nTidak ada transaksi pada periode tersebut.")
     else:
-        print(tabulate([[t["tanggal"], t["menu"], t["jumlah"], t["total"]] for t in data],
-                       headers=["Tanggal", "Menu", "Jumlah", "Total"], tablefmt="grid"))
+        print(buat_tabel([[t["tanggal"], t["menu"], t["jumlah"], t["total"]] for t in data],
+                       headers=["Tanggal", "Menu", "Jumlah", "Total"]))
         print(f"\nTotal Transaksi : {len(data)}")
         print(f"Total Omzet     : Rp{sum(t['total'] for t in data):,}")
     input("\nEnter untuk kembali...")
@@ -240,14 +392,18 @@ def kelola_stok():
         tampilan_awal()
         print("KETERSEDIAAN STOK".center(55))
         menu = baca_menu()
-        print(tabulate([[i + 1, m["nama"], m["stok"]] for i, m in enumerate(menu)],
-                       headers=["No", "Menu", "Stok"], tablefmt="grid"))
+        print(buat_tabel([[i + 1, m["nama"], m["stok"]] for i, m in enumerate(menu)],
+                       headers=["No", "Menu", "Stok"]))
         print("\n1. Tambah Stok\n2. Kurangi Stok\n3. Saran Stok Besok\n4. Kembali")
         pilih = input("Pilih: ")
 
         if pilih in ("1", "2"):
             nama = input("Nama menu: ")
-            target = next((m for m in menu if m["nama"].lower() == nama.lower()), None)
+            target = None
+            for m in menu:
+                if m["nama"].lower() == nama.lower():
+                    target = m
+                    break
             if target is None:
                 print("Menu tidak ditemukan!")
             else:
@@ -276,8 +432,8 @@ def kelola_stok():
 
 # ---------- 3b. Saran Stok Besok ----------
 
-JENDELA_HARI = 7
-BUFFER_PERSEN = 10
+jendela_hari = 7
+buffer_persen = 10
 
 
 def baca_penjualan():
@@ -298,21 +454,21 @@ def hitung_saran(m, penjualan, hari_ini):
     kemarin = hari_ini - timedelta(days=1)
     tgl_jual = [t for (nama, t) in penjualan if nama == m["nama"].lower()]
     if not tgl_jual:
-        return STOK_AWAL, "belum ada penjualan, pakai stok awal"
-    awal = max(min(tgl_jual), kemarin - timedelta(days=JENDELA_HARI - 1))
+        return stok_awal, "belum ada penjualan, pakai stok awal"
+    awal = max(min(tgl_jual), kemarin - timedelta(days=jendela_hari - 1))
     pembagi = (kemarin - awal).days + 1
 
     if pembagi <= 0:
-        return STOK_AWAL, "menu baru, pakai stok awal"
+        return stok_awal, "menu baru, pakai stok awal"
 
     total = 0
     for i in range(pembagi):
         total += penjualan.get((m["nama"].lower(), awal + timedelta(days=i)), 0)
 
-    saran = -(-(total * (100 + BUFFER_PERSEN)) // (pembagi * 100))
+    saran = -(-(total * (100 + buffer_persen)) // (pembagi * 100))
 
     ket = f"rata-rata {total / pembagi:.1f}/hari dari {pembagi} hari"
-    if pembagi < JENDELA_HARI:
+    if pembagi < jendela_hari:
         ket += " (perkiraan kasar)"
     if total == 0:
         ket += ", tidak laku"
@@ -352,38 +508,319 @@ def kelola_menu():
     while True:
         tampilan_awal()
         print("KELOLA MENU".center(55))
-        menu = baca_menu()
-        print(tabulate([[i + 1, m["nama"], m["harga"], m["stok"]] for i, m in enumerate(menu)],
-                       headers=["No", "Menu", "Harga", "Stok"], tablefmt="grid"))
-        print("\n1. Tambah Menu\n2. Hapus Menu\n3. Kembali")
-        pilih = input("Pilih: ")
-
+        print("\n1. Lihat daftar Menu")
+        print("2. Tambah Menu")
+        print("3. Hapus Menu")
+        print("4. Ubah Menu")
+        print("5. Kembali")
+        pilih = input("\nPilih Menu (1-5): ")
         if pilih == "1":
-            nama = input("Nama menu: ")
-            if nama == "":
-                print("Nama tidak boleh kosong!")
-            elif any(m["nama"].lower() == nama.lower() for m in menu):
-                print("Menu sudah ada!")
-            else:
-                harga = input_angka("Harga: ")
-                menu.append({"nama": nama, "harga": harga, "stok": STOK_AWAL})
-                simpan_menu(menu)
-                print(f"Menu ditambah dengan stok awal {STOK_AWAL}.")
+            lihat_menu()
         elif pilih == "2":
-            nama = input("Nama menu yang dihapus: ")
-            target = next((m for m in menu if m["nama"].lower() == nama.lower()), None)
-            if target is None:
-                print("Menu tidak ditemukan!")
-            else:
-                menu.remove(target)
-                simpan_menu(menu)
-                print("Menu berhasil dihapus.")
+            tambah_menu()
         elif pilih == "3":
+            hapus_menu()
+        elif pilih == "4":
+            ubah_menu()
+        else:
+            print("\nPilihan Tidak Valid!")
+            input("Tekan Enter Untuk Kembali...")
+            
+def lihat_menu():
+    menu = baca_menu()
+    tampilan_awal()
+    print("DAFTAR MENU".center(40))
+    if menu:
+        tabel = []
+        nomor = 1
+        for m in menu:
+            tabel.append([nomor, m["nama"], m["harga"], m["stok"]])
+            nomor += 1
+        print(buat_tabel(tabel, headers=["No", "Menu", "Harga", "Stok"]))
+    else:
+        print("\nBelum Ada Menu Yang Tersedia!")
+    input("Tekan Enter Untuk Kembali...")
+
+def tambah_menu():
+    menu = baca_menu()
+    tampilan_awal()
+    print("TAMBAH MENU".center(40))
+    while True:
+        nama = input("\nMasukkan Nama Menu: ")
+        if nama == "":
+            print("Nama Menu Tidak Boleh Kosong!")
+            continue
+        nama_sama = False
+        for m in menu:
+            if m["nama"].lower() == nama.lower():
+                nama_sama = True
+                break
+        if nama_sama:
+            print("Nama Menu Sudah Tersedia!")
+        else:
+            break
+    while True:
+        harga = int(input("Masukkan Harga Menu: "))
+        if harga <= 0:
+            print("Harga harus lebih dari 0!")
+        else:
+            break
+    while True:
+        stok = int(input("Masukkan Stok Awal: "))
+        if stok < 0:
+            print("Stok Tidak Boleh Kurang Dari 0!")
+        else:
+            break
+    menu.append({"nama": nama, "harga": harga, "stok": stok})
+    simpan_menu(menu)
+    print("\nMenu Berhasil Ditambahkan!")
+    input("Tekan Enter Untuk Kembali...")
+    
+def hapus_menu():
+    menu = baca_menu()
+    while True:
+        tampilan_awal()
+        print("HAPUS MENU".center(40))
+        if not menu:
+            print("\nBelum Ada Menu Yang Dapat Dihapus!")
+            input("Tekan Enter Untuk Kembali...")
+            return
+        tabel = []
+        nomor = 1
+        for m in menu:
+            tabel.append([nomor, m["nama"], m["harga"], m["stok"]])
+            nomor += 1
+        print(buat_tabel(tabel, headers=["No", "Menu", "Harga", "Stok"]))
+        nama = input("\nMasukkan Nama Menu Yang Ingin Dihapus: ")
+        menu_ditemukan = False
+        for m in menu:
+            if m["nama"].lower() == nama.lower():
+                menu_ditemukan = True
+                menu.remove(m)
+                break
+        if menu_ditemukan:
+            simpan_menu(menu)
+            print("\nMenu Berhasil Dihapus!")
+            input("Tekan Enter Untuk Kembali...")
             return
         else:
-            print("Pilihan tidak valid!")
-        input("Enter untuk melanjutkan...")
+            print("\nMenu Tidak Ditemukan!")
+            input("Tekan Enter Untuk Mencoba Kembali...")
 
+def ubah_menu():
+    menu = baca_menu()
+    while True:
+        tampilan_awal()
+        print("UBAH MENU".center(40))
+        if not menu:
+            print("\nBelum Ada Menu Yang Dapat Diubah!")
+            input("Tekan Enter Untuk Kembali...")
+            return
+        tabel = []
+        nomor = 1
+        for m in menu:
+            tabel.append([nomor, m["nama"], m["harga"], m["stok"]])
+            nomor += 1
+        print(buat_tabel(tabel, headers=["No", "Menu", "Harga", "Stok"]))
+        nama = input("\nMasukkan Nama Menu Yang Ingin Diubah: ")
+        menu_ditemukan = False
+        for m in menu:
+            if m["nama"].lower() == nama.lower():
+                menu_ditemukan = True
+                print("\nData Menu Saat Ini")
+                print("Nama: ", m["nama"])
+                print("Harga: ", m["harga"])
+                nama_baru = input("\nMasukkan Nama Menu Baru: ")
+                harga_baru = int(input("Masukkan Harga Menu Baru (kosongkan jika tetap): "))
+                if nama_baru == "":
+                    nama_baru = m["nama"]
+                if harga_baru == "":
+                    harga_baru = m["harga"]
+                else:
+                    try:
+                        harga_baru = int(harga_baru)
+                        if harga_baru <= 0:
+                            print("\nHarga Harus Lebih dari 0!")
+                            input("Tekan Enter Untuk Kembali...")
+                            return
+                    except ValueError:
+                        print("\nHarga Harus Berupa Angka!")
+                        input("Tekan Enter Untuk Kembali...")
+                        return
+                nama_sama = False
+                for menu_lain in menu:
+                    if (menu_lain["nama"].lower() == nama_baru.lower() and menu_lain != m):
+                        nama_sama = True
+                        break
+                if nama_sama:
+                    print("\nNama Menu Sudah Digunakan!")
+                    input("Tekan Enter Untuk Kembali...")
+                    return
+                m["nama"] = nama_baru
+                m["harga"] = harga_baru
+                simpan_menu(menu)
+                print("\nMenu Berhasil Diubah!")
+                input("Tekan Enter Untuk Kembali...")
+                return
+        if not menu_ditemukan:
+            print("\nMenu tidak Ditemukan!")
+            input("Tekan Enter Untuk Mencoba Kembali...")
+
+# -------------- 5. Rekap penjualan ------------------
+
+
+def rekap_penjualan_owner():
+    while True:
+        tampilan_awal()
+        print("REKAP PENJUALAN".center(55))
+        print("\n1. Rekap Penjualan Keseluruhan")
+        print("2. Rekap Penjualan Tiap Kasir")
+        print("3. Hapus Transaksi")
+        print("4. Kembali")
+        pilih = input("\nPilih Menu (1-4): ")
+
+        if pilih == "1":
+            tampil_rekap("Hari", "Tanggal", "REKAP PENJUALAN KESELURUHAN")
+        elif pilih == "2":
+            tampil_rekap("Kasir", "Kasir", "REKAP PENJUALAN TIAP KASIR")
+        elif pilih == "3":
+            hapus_transaksi()
+        elif pilih == "4":
+            return
+        else:
+            print("\nPilihan Tidak Valid!")
+            input("Tekan Enter Untuk Kembali...")
+
+
+def tampil_rekap(kolom, label, judul):
+    tampilan_awal()
+    print(judul.center(55))
+
+    try:
+        df = pd.read_csv("penjualan.csv")
+    except FileNotFoundError:
+        print("\nBelum ada data penjualan.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    awal = input_tanggal("\nTanggal awal  (YYYY-MM-DD): ")
+    akhir = input_tanggal("Tanggal akhir (YYYY-MM-DD): ")
+    if awal > akhir:
+        print("Tanggal awal tidak boleh lebih besar dari tanggal akhir!")
+        input("Tekan Enter untuk kembali...")
+        return
+
+    # ambil 10 karakter pertama (YYYY-MM-DD) dari kolom tanggal
+    df["Hari"] = df["Tanggal"].astype(str).str[:10]
+    df = df[(df["Hari"] >= awal) & (df["Hari"] <= akhir)]
+
+    if df.empty:
+        print("\nTidak ada penjualan pada periode tersebut.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    rekap = df.groupby(kolom).agg(
+        Transaksi=("Tanggal", "nunique"),
+        Terjual=("Jumlah", "sum"),
+        Subtotal=("Subtotal", "sum"),
+        Diskon=("Diskon", "sum"),
+        Total=("Total", "sum"),
+    ).reset_index()
+    rekap = rekap.rename(columns={kolom: label})
+
+    print()
+    print(buat_tabel(rekap, headers="keys", showindex=False))
+    print(f"\nPeriode             : {awal} s/d {akhir}")
+    print(f"Total Transaksi     : {df['Tanggal'].nunique()}")
+    print(f"Total Item Terjual  : {df['Jumlah'].sum()}")
+    print(f"Total Sebelum Diskon: Rp{df['Subtotal'].sum():,}")
+    print(f"Total Diskon        : Rp{df['Diskon'].sum():,}")
+    print(f"Total Pendapatan    : Rp{df['Total'].sum():,}")
+    input("\nTekan Enter untuk kembali...")
+
+
+def hapus_transaksi():
+    tampilan_awal()
+    print("HAPUS TRANSAKSI".center(55))
+
+    try:
+        df = pd.read_csv("penjualan.csv")
+    except FileNotFoundError:
+        print("\nBelum ada data penjualan.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    tgl = input_tanggal("\nTanggal transaksi (YYYY-MM-DD): ")
+    harian = df[df["Tanggal"].astype(str).str[:10] == tgl]
+    if harian.empty:
+        print("\nTidak ada transaksi pada tanggal tersebut.")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    # satu transaksi = satu waktu (kolom tanggal) yang bisa berisi beberapa baris menu
+    daftar = harian.groupby("Tanggal").agg(
+        Kasir=("Kasir", "first"),
+        Tipe=("Tipe", "first"),
+        Item=("Jumlah", "sum"),
+        Total=("Total", "sum"),
+    ).reset_index()
+
+    tabel = []
+    nomor = 1
+    for _, r in daftar.iterrows():
+        tabel.append([nomor, r["Tanggal"], r["Kasir"], r["Tipe"], r["Item"], r["Total"]])
+        nomor += 1
+    print()
+    print(buat_tabel(tabel, headers=["No", "Waktu", "Kasir", "Tipe", "Item", "Total"]))
+
+    while True:
+        pilih = input("\nPilih No Transaksi yang ingin dihapus (0 untuk batal): ").strip()
+        if not pilih.isdigit():
+            print("Input harus berupa angka!")
+            continue
+        pilih = int(pilih)
+        if pilih == 0:
+            return
+        elif pilih > len(daftar):
+            print("Transaksi tidak ditemukan")
+            continue
+        break
+
+    waktu = daftar.iloc[pilih - 1]["Tanggal"]
+    detail = df[df["Tanggal"] == waktu]
+
+    print(f"\nDetail Transaksi {waktu}")
+    print(buat_tabel(detail[["Menu", "Jumlah", "Total"]], headers=["Menu", "Jumlah", "Total"], showindex=False))
+
+    while True:
+        yakin = input("\nYakin hapus transaksi ini? (y/t): ").lower().strip()
+        if yakin == "y" or yakin == "t":
+            break
+        print("Input harus berupa y atau t")
+    if yakin == "t":
+        print("Hapus transaksi dibatalkan")
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    while True:
+        balik = input("Kembalikan stok menu? (y/t): ").lower().strip()
+        if balik == "y" or balik == "t":
+            break
+        print("Input harus berupa y atau t")
+
+    if balik == "y":
+        menu = baca_menu()
+        for _, r in detail.iterrows():
+            for m in menu:
+                if m["nama"].lower() == str(r["Menu"]).lower():
+                    m["stok"] += int(r["Jumlah"])
+                    break
+        simpan_menu(menu)
+
+    df = df[df["Tanggal"] != waktu]
+    df.to_csv("penjualan.csv", index=False)
+    print("\nTransaksi berhasil dihapus!")
+    input("Tekan Enter untuk kembali...")
 
 # ======================= MENU KASIR =======================
 
@@ -442,7 +879,7 @@ def ubah_password(username):
         pw = input("Maukkan Password Lama Anda (0 untuk batal): ")
         if pw == "0":
             return
-        if pw == pw_lama:
+        elif pw == pw_lama:
             print("Password benar!")
             break
         print("Password Lama Salah")
@@ -452,7 +889,7 @@ def ubah_password(username):
             if pw_baru.strip() == "":
                 print("Pasword tidak boleh kosong atau spasi")
                 continue
-            if pw_baru == pw_lama:
+            elif pw_baru == pw_lama:
                 print("Password tidak boleh sama")
                 continue
             dipakai = False
@@ -503,7 +940,7 @@ def transaksi(username):
     tampilkan_menu = menu.copy()
     tampilkan_menu.index += 1
     print("\nDaftar Menu Kafe Kaching:")
-    print(tabulate(tampilkan_menu, headers="keys", tablefmt="fancy_grid"))
+    print(buat_tabel(tampilkan_menu, headers="keys"))
 
     pesanan = []
 
@@ -527,7 +964,7 @@ def transaksi(username):
         if stok == 0:
             print("Menu Telah Habis")
             continue
-        if jumlah > stok:
+        elif jumlah > stok:
             print(f"Stok kurang, saat ini hanya tersisa {stok} porsi")
             continue
 
@@ -658,7 +1095,7 @@ def rekap_penjualan():
         print("\nBelum ada penjualan hari ini.")
     else:
         print()
-        print(tabulate(hasil, headers="keys", tablefmt="fancy_grid", showindex=False))
+        print(buat_tabel(hasil, headers="keys", showindex=False))
         print(f"\nTotal sebelum diskon : {hasil['Subtotal'].sum()}")
         print(f"Total diskon         : {hasil['Diskon'].sum()}")
         print(f"Total pendapatan     : {hasil['Total'].sum()}")
@@ -677,7 +1114,7 @@ def lihat_member():
     else:
         tampil_member = member.copy()
         tampil_member.index += 1
-        print(tabulate(tampil_member, headers="keys", tablefmt="fancy_grid"))
+        print(buat_tabel(tampil_member, headers="keys"))
     input("\nTekan Enter untuk Kembali")
 
 def tambah_member():
@@ -696,10 +1133,10 @@ def tambah_member():
         if not nomor.isdigit():
             print("Nomor Telpon harus berupa angka!")
             continue
-        if len(nomor) < 10 or len(nomor) > 12:
+        elif len(nomor) < 10 or len(nomor) > 12:
             print("Nomor Telpon harus 10 sampai 12 digit")
             continue
-        if nomor in member["nomor telpon"].values:
+        elif nomor in member["nomor telpon"].values:
             print("Nomor Telpon sudah terdaftar")
             continue
         break
@@ -720,7 +1157,7 @@ def hapus_member():
         return
     tampil_member = member.copy()
     tampil_member.index += 1
-    print(tabulate(tampil_member, headers="keys", tablefmt="fancy_grid"))
+    print(buat_tabel(tampil_member, headers="keys"))
 
     while True:
         pilih = input("Pilih No. Member yang ingin dihapus (0 untuk batal): ").strip()
@@ -730,7 +1167,7 @@ def hapus_member():
         pilih = int(pilih)
         if pilih == 0:
             break
-        if pilih > len(member):
+        elif pilih > len(member):
             print("Member tidak ditemukan")
             continue
 
@@ -770,7 +1207,7 @@ def ubah_member():
 
     tampil = member.copy()
     tampil.index += 1
-    print(tabulate(tampil, headers="keys", tablefmt="fancy_grid"))
+    print(buat_tabel(tampil, headers="keys"))
 
     while True:
         pilih = input("Pilih No Member yang ingin diubah (0 untuk batal): ").strip()
@@ -780,7 +1217,7 @@ def ubah_member():
         pilih = int(pilih)
         if pilih == 0:
             break
-        if pilih > len(member):
+        elif pilih > len(member):
             print("Member tidak ditemukan")
             continue
 
@@ -795,7 +1232,7 @@ def ubah_member():
             if not nomor_baru.isdigit():
                 print("Nomor Telpon harus berupa angka!")
                 continue
-            if len(nomor_baru) < 10 or len(nomor_baru) > 12:
+            elif len(nomor_baru) < 10 or len(nomor_baru) > 12:
                 print("Nomor Telpon harus 10 sampai 13 digit!")
                 continue
             dipakai = False
