@@ -1,4 +1,2 @@
-Tanggal,Kasir,Tipe,No Meja,Menu,Jumlah,Harga,Subtotal,Diskon,Total,Keterangan
+tanggal,kasir,tipe,no meja,menu,jumlah,harga,subtotal,diskon,total,keterangan
 2026-11-20 07:55:34,Revi,Dine In,7,Nasi Goreng Spesial,2,27000,54000,0,54000,Bukan Member
-2026-11-20 19:55:46,Revi,Dine In,5,Kopi Susu Kaching,4,18000,72000,0,72000,Bukan Member
-2026-11-20 19:55:46,Revi,Dine In,5,Kentang Goreng,1,12000,12000,0,12000,Bukan Member
