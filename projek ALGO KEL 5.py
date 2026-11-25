@@ -412,6 +412,8 @@ def kelola_stok():
             print("Pilihan tidak valid!")
         input("Enter untuk melanjutkan...")
 
+# ---------- 1. Tambah Stok ----------
+
 def tambah_stok():
     os.system('cls')
     tampilan_awal()
@@ -439,6 +441,8 @@ def tambah_stok():
             target["stok"] += jumlah
             simpan_menu(menu)
             print("Stok berhasil ditambah.")
+
+# ---------- 2. Kurangi Stok ----------
 
 def kurangi_stok():
     os.system('cls')
@@ -470,42 +474,7 @@ def kurangi_stok():
             simpan_menu(menu)
             print("Stok berhasil dikurangi.")
 
-
-
-        # if pilih in ("1", "2"):
-        #     nama = input("Nama menu: ")
-        #     target = None
-        #     for m in menu:
-        #         if m["nama"].lower() == nama.lower():
-        #             target = m
-        #             break
-        #     if target is None:
-        #         print("Menu tidak ditemukan!")
-        #     else:
-        #         jumlah = input_angka("Jumlah: ")
-        #         if jumlah <= 0:
-        #             print("Jumlah harus lebih dari 0!")
-        #         elif pilih == "1":
-        #             target["stok"] += jumlah
-        #             simpan_menu(menu)
-        #             print("Stok berhasil ditambah.")
-        #         elif jumlah > target["stok"]:
-        #             print("Stok tidak cukup untuk dikurangi!")
-        #         else:
-        #             target["stok"] -= jumlah
-        #             simpan_menu(menu)
-        #             print("Stok berhasil dikurangi.")
-        # elif pilih == "3":
-        #     saran_stok()
-        #     continue
-        # elif pilih == "4":
-        #     return
-        # else:
-        #     print("Pilihan tidak valid!")
-        # input("Enter untuk melanjutkan...")
-
-
-# ---------- 3b. Saran Stok Besok ----------
+# ---------- 3. Saran Stok Besok ----------
 
 jendela_hari = 7
 buffer_persen = 10
