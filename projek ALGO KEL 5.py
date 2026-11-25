@@ -809,9 +809,9 @@ def rekap_penjualan_owner():
         pilih = input("\nPilih Menu (1-4): ")
 
         if pilih == "1":
-            tampil_rekap("Hari", "Tanggal", "REKAP PENJUALAN KESELURUHAN")
+            tampil_rekap()
         elif pilih == "2":
-            tampil_rekap("Kasir", "Kasir", "REKAP PENJUALAN TIAP KASIR")
+            tampil_rekap("REKAP PENJUALAN TIAP KASIR")  #ini def nya gaadaa??
         elif pilih == "3":
             hapus_transaksi()
         elif pilih == "4":
@@ -821,9 +821,9 @@ def rekap_penjualan_owner():
             input("Tekan Enter Untuk Kembali...")
 
 
-def tampil_rekap(kolom, label, judul):
+def tampil_rekap():
     tampilan_awal()
-    print(judul.center(55))
+    print("REKAP PENJUALAN KESELURUHAN".center(55))
 
     try:
         df = pd.read_csv("penjualan.csv")
@@ -832,39 +832,18 @@ def tampil_rekap(kolom, label, judul):
         input("\nTekan Enter untuk kembali...")
         return
 
-    awal = input_tanggal("\nTanggal awal  (YYYY-MM-DD): ") #DIHAPUS
-    akhir = input_tanggal("Tanggal akhir (YYYY-MM-DD): ")
-    if awal > akhir:
-        print("Tanggal awal tidak boleh lebih besar dari tanggal akhir!")
-        input("Tekan Enter untuk kembali...")
-        return
-
-    # ambil 10 karakter pertama (YYYY-MM-DD) dari kolom tanggal
-    df["Hari"] = df["Tanggal"].astype(str).str[:10]
-    df = df[(df["Hari"] >= awal) & (df["Hari"] <= akhir)]
-
     if df.empty:
-        print("\nTidak ada penjualan pada periode tersebut.")
+        print("\nBelum ada data penjualan")
         input("\nTekan Enter untuk kembali...")
         return
 
-    rekap = df.groupby(kolom).agg(
-        Transaksi=("Tanggal", "nunique"),
-        Terjual=("Jumlah", "sum"),
-        Subtotal=("Subtotal", "sum"),
-        Diskon=("Diskon", "sum"),
-        Total=("Total", "sum"),
-    ).reset_index()
-    rekap = rekap.rename(columns={kolom: label})
-
     print()
-    print(tabulate(rekap, headers="keys", tablefmt="fancy_grid", showindex=False))
-    print(f"\nPeriode             : {awal} s/d {akhir}")
-    print(f"Total Transaksi     : {df['Tanggal'].nunique()}")
-    print(f"Total Item Terjual  : {df['Jumlah'].sum()}")
-    print(f"Total Sebelum Diskon: Rp{df['Subtotal'].sum():,}")
-    print(f"Total Diskon        : Rp{df['Diskon'].sum():,}")
-    print(f"Total Pendapatan    : Rp{df['Total'].sum():,}")
+    print(tabulate(df, headers="keys", tablefmt="fancy_grid", showindex=False))
+    print(f"\nTotal Transaksi     : {len(set(df['tanggal']))}")
+    print(f"Total Item Terjual  : {df['jumlah'].sum()}")
+    print(f"Total Sebelum Diskon: Rp{df['subtotal'].sum():,}")
+    print(f"Total Diskon        : Rp{df['diskon'].sum():,}")
+    print(f"Total Pendapatan    : Rp{df['total'].sum():,}")
     input("\nTekan Enter untuk kembali...")
 
 
@@ -1052,10 +1031,15 @@ def transaksi(username):
         print("Tipe Pesanan")
         print("1. Dine In")
         print("2. Take Away")
-        tipe = input("Pilih Tipe Pesanan (1/2): ")
-        if tipe == "1" or tipe == "2":
+        print("3. Kembali")
+        tipe = input("Pilih Tipe Pesanan (1/2/3): ")
+        if tipe == "1" or tipe == "2" or tipe == "3":
             break
-        print("Masukkan Angka 1 atau 2!")
+        print("Masukkan Angka 1,2 atau 3!")
+        input("\nEnter untuk melanjutkan...")
+        os.system('cls')
+        tampilan_awal()
+        print("TRANSAKSI".center(55))
 
     no_meja = "-"
     tipe_pesanan = "Take Away"
@@ -1064,8 +1048,13 @@ def transaksi(username):
         while True:
             no_meja = input("Masukkan No. Meja: ").strip()
             if no_meja.isdigit():
+                print("No Meja Harus Berupa Angka")
                 break
-            print("No Meja Harus Berupa Angka")
+            if no_meja == "0":
+                print("No meja tidak boleh 0")
+                continue
+    if tipe == "3":
+        return
     
     menu = pd.read_csv("menu.csv")
     tampilkan_menu = menu.copy()
@@ -1255,23 +1244,25 @@ def tambah_member():
     print("Tambah Akun Member".center(55))
     member = pd.read_csv("member.csv", dtype=str)
     while True:
-        nama = input("Masukkan Nama: ").strip()
-        if not nama.isalpha():
+        nama = input("Masukkan Nama (0 untuk batal): ").strip()
+        if nama.lower() == "0":
+            return
+        elif not nama.isalpha():
             print("Nama hanya boleh berisi huruf")
-            continue
-        break
+        else:
+            break
     while True:
-        nomor = input("Masukkan Nomor Telepon: ").strip()
-        if not nomor.isdigit():
+        nomor = input("Masukkan Nomor Telepon (0 untuk batal): ").strip()
+        if nomor == "0":
+            return
+        elif not nomor.isdigit():
             print("Nomor Telpon harus berupa angka!")
-            continue
         elif len(nomor) < 10 or len(nomor) > 12:
             print("Nomor Telpon harus 10 sampai 12 digit")
-            continue
         elif nomor in member["nomor telpon"].values:
             print("Nomor Telpon sudah terdaftar")
-            continue
-        break
+        else:
+            break
 
     data_baru = pd.DataFrame([{"nama": nama, "nomor telepon": nomor}])
     data_baru.to_csv("member.csv", mode="a", header=False, index=False)
@@ -1306,7 +1297,7 @@ def hapus_member():
 
         idx = pilih - 1
         while True:
-            yakin = input(f"Yakin hapus {member.at[idx, 'nama']}? (y/t)").lower().strip()
+            yakin = input(f"Yakin hapus {member.at[idx, 'nama']} (y/t)? ").lower().strip()
             if yakin == "y" or yakin == "t":
                 break
             else:
@@ -1390,7 +1381,7 @@ def kelola_member():
         os.system('cls')
         tampilan_awal()
         print("MENU KELOLA MEMBER".center(55))
-        print("1. Lihat Daftar Member")
+        print("\n1. Lihat Daftar Member")
         print("2. Tambah Akun Member")
         print("3. Hapus Akun Member")
         print("4. Ubah Akun Member")
