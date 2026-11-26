@@ -7,11 +7,13 @@ from tabulate import tabulate
 def baca_user():
     user = []
     try:
-        with open("user.csv", "r") as data:
-            csv_reader = csv.reader(data, delimiter=",")
-            next(csv_reader)
-            for row in csv_reader:
-                user.append({"username": row[0], "password": row[1], "role": row[2]})
+        with open("user.csv", "r") as f:
+            baris = f.readlines()
+        for b in baris[1:]:  # lewati header
+            row = b.strip().split(",")
+            if len(row) < 3:
+                continue
+            user.append({"username": row[0], "password": row[1], "role": row[2]})
     except FileNotFoundError:
         print("File user.csv tidak ditemukan")
     return user
@@ -96,10 +98,12 @@ def baca_menu():
     menu = []
     try:
         with open("menu.csv", "r") as f:
-            r = csv.reader(f)
-            next(r)
-            for row in r:
-                menu.append({"nama": row[0], "harga": int(row[1]), "stok": int(row[2])})
+            baris = f.readlines()
+        for b in baris[1:]:  # lewati header
+            row = b.strip().split(",")
+            if len(row) < 3:
+                continue
+            menu.append({"nama": row[0], "harga": int(row[1]), "stok": int(row[2])})
     except FileNotFoundError:
         print("File menu.csv tidak ditemukan")
     return menu
@@ -559,16 +563,19 @@ buffer_persen = 10
 def baca_penjualan():
     hasil = {}
     try:
-        with open("penjualan.csv", "r", newline="") as f:
-            for row in csv.DictReader(f):
-                bagian = row["tanggal"][:10].split("-")
-                tgl = date(int(bagian[0]), int(bagian[1]), int(bagian[2]))
-                kunci = (row["menu"].lower(), tgl)
-                hasil[kunci] = hasil.get(kunci, 0) + int(row["jumlah"])
+        with open("penjualan.csv", "r", encoding="utf-8-sig") as f:
+            baris = f.readlines()
+        for b in baris[1:]: 
+            row = b.strip().split(",")
+            if len(row) < 6:
+                continue  
+            bagian = row[0][:10].split("-")
+            tgl = date(int(bagian[0]), int(bagian[1]), int(bagian[2]))
+            kunci = (row[4].strip().lower(), tgl)
+            hasil[kunci] = hasil.get(kunci, 0) + int(row[5])
     except FileNotFoundError:
         print("Belum ada data penjualan!")
     return hasil
-
 
 def hitung_saran(m, penjualan, hari_ini):
     kemarin = hari_ini - timedelta(days=1)
