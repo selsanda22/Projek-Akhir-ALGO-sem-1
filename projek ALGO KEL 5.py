@@ -94,7 +94,6 @@ def simpan_user(user):
 
 
 def baca_menu():
-    """menu.csv: nama,harga,stok"""
     menu = []
     try:
         with open("menu.csv", "r") as f:
@@ -108,7 +107,6 @@ def baca_menu():
         print("File menu.csv tidak ditemukan")
     return menu
 
-
 def simpan_menu(menu):
     with open("menu.csv", "w", newline="") as f:
         w = csv.writer(f)
@@ -116,9 +114,7 @@ def simpan_menu(menu):
         for m in menu:
             w.writerow([m["nama"], m["harga"], m["stok"]])
 
-
 def input_angka(pesan):
-    """Minta input angka bulat, ulangi sampai valid."""
     while True:
         try:
             return int(input(pesan))
@@ -132,7 +128,6 @@ def cari_owner(user):
         if u["role"] == "owner":
             return u
     return None
-
 
 def profil_owner():
     while True:
