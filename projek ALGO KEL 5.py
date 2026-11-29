@@ -9,11 +9,11 @@ def baca_user():
     try:
         with open("user.csv", "r") as f:
             baris = f.readlines()
-        for b in baris[1:]:  # lewati header
+        for b in baris[1:]: 
             row = b.strip().split(",")
-            if len(row) < 3:
+            if len(row) < 4:
                 continue
-            user.append({"username": row[0], "password": row[1], "role": row[2]})
+            user.append({"username": row[0], "password": row[1], "role": row[2], "wajib_ganti": row[3]})
     except FileNotFoundError:
         print("File user.csv tidak ditemukan")
     return user
@@ -41,6 +41,7 @@ def login():
                 if i["role"] == "owner":
                     menu_owner()
                 else:
+                    ganti_password_pertama(username)
                     menu_kasir(username)
                 break
         else:
@@ -85,9 +86,9 @@ stok_awal = 50
 def simpan_user(user):
     with open("user.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["username", "password", "role"])
+        w.writerow(["username", "password", "role", "wajib_ganti"])
         for u in user:
-            w.writerow([u["username"], u["password"], u["role"]])
+            w.writerow([u["username"], u["password"], u["role"], u["wajib_ganti"]])
 
 def baca_menu():
     menu = []
@@ -213,11 +214,14 @@ def ubah_username_owner():
         username_baru = input("Masukkan Username Baru (0 untuk batal): ").strip()
         if username_baru == "0":
             return
-        if username_baru == "":
+        elif username_baru == "":
             print("Username tidak boleh kosong!")
             continue
-        if username_baru == akun["username"]:
+        elif username_baru == akun["username"]:
             print("Username baru tidak boleh sama dengan yang lama")
+            continue
+        elif "," in username_baru or '"' in username_baru:
+            print("Tidak boleh memakai koma atau tanda kutip!")
             continue
 
         dipakai = False
@@ -262,22 +266,16 @@ def ubah_password_owner():
         pw_baru = input("Masukkan Password Baru (0 untuk batal): ").strip()
         if pw_baru == "0":
             return
-        if pw_baru == "":
+        elif pw_baru == "":
             print("Password tidak boleh kosong atau spasi")
             continue
-        if pw_baru == pw_lama:
+        elif pw_baru == pw_lama:
             print("Password baru tidak boleh sama dengan password lama")
             continue
-
-        dipakai = False
-        for u in user:
-            if u is not akun and u["password"] == pw_baru:
-                dipakai = True
-                break
-        if dipakai:
-            print("Password sudah dipakai akun lain, pilih yang lain!")
-            continue
-        break
+        elif "," in pw_baru or '"' in pw_baru:
+            print("Tidak boleh memakai koma atau tanda kutip!")
+        else:
+            break
 
     while True:
         ulang = input("Ulangi Password Baru: ").strip()
@@ -299,9 +297,8 @@ def kelola_kasir():
         print("\n1. Lihat Data Akun Kasir")
         print("2. Tambah Akun Kasir")
         print("3. Hapus Akun Kasir")
-        print("4. Ubah Akun Kasir")
-        print("5. Kembali")
-        pilih = input("\nPilih Menu (1-5): ")
+        print("4. Kembali")
+        pilih = input("\nPilih Menu (1-4): ")
         if pilih == "1":
             lihat_kasir()
         elif pilih == "2":
@@ -309,8 +306,6 @@ def kelola_kasir():
         elif pilih == "3":
             hapus_kasir()
         elif pilih == "4":
-            ubah_kasir()
-        elif pilih == "5":
             return
         else:
             print ("\nPilihan Tidak Valid!")
@@ -323,9 +318,9 @@ def lihat_kasir():
     data_kasir = []
     for u in user:
         if u["role"] == "kasir":
-            data_kasir.append([u["username"], u["password"], u["role"]])
+            data_kasir.append([u["username"], u["role"], u["wajib_ganti"]])
     if data_kasir:
-        print(tabulate(data_kasir, headers=["Username", "Password", "Role"],
+        print(tabulate(data_kasir, headers=["Username", "Role", "Wajib Ganti Password"],
                        tablefmt="fancy_grid", disable_numparse=True))
     else:
         print("\nBelum Ada Akun Kasir!")
@@ -340,8 +335,11 @@ def tambah_kasir():
         if username == "":
             print("Username Tidak Boleh Kosong!")
             continue
-        if username == "0":
+        elif username == "0":
             return
+        elif "," in username or '"' in username:
+            print("Tidak boleh memakai koma atau tanda kutip!")
+            continue
         username_sama = False
         for u in user:
             if u["username"] == username:
@@ -356,16 +354,12 @@ def tambah_kasir():
         if password == "":
             print("Password Tidak Boleh Kosong!")
             continue
-        password_sama = False
-        for u in user:
-            if u["password"] == password:
-                password_sama = True
-                break
-        if password_sama:
-            print("Password Sudah Digunakan!")
+        elif "," in password or '"' in password:
+            print("Password tidak boleh memakai koma!")
+            continue
         else:
             break
-    user.append({"username": username, "password": password, "role": "kasir"})
+    user.append({"username": username, "password": password, "role": "kasir", "wajib_ganti": "ya"})
     simpan_user(user)
     print("\nAkun Kasir Berhasil Ditambahkan!")
     input("Tekan Enter Untuk Kembali...")
@@ -402,66 +396,6 @@ def hapus_kasir():
         else:
             print("\nUsername Tidak Ditemukan!")
             input("Tekan Enter Untuk Mencoba Kembali...")
-            
-def ubah_kasir():
-    user  = baca_user()
-    while True:
-        tampilan_awal()
-        print("UBAH AKUN KASIR".center(40))
-        data_kasir = []
-        for u in user:
-            if u["role"] == "kasir":
-                data_kasir.append([u["username"], u["role"]])
-        if not data_kasir:
-            print("Tidak Ada Akun Kasir Yang Dapat Diubah!")
-            input("Tekan Enter Untuk Kembali...")
-            return
-        print(tabulate(data_kasir, headers=["Username", "Role"],
-                       tablefmt="fancy_grid", disable_numparse=True))
-        username = input("\nMasukkan Username Yang Ingin Diubah (0 untuk kembali): ")
-        if username == "0":
-            return
-        akun_ditemukan = False
-        for u in user:
-            if u["username"] == username and u["role"] == "kasir":
-                akun_ditemukan = True
-                print("\nData Akun Saat Ini")
-                print("Username: ", u["username"])
-                print("Password: ", u["password"])
-                username_baru = input("\nMasukkan Username Baru (kosongkan jika tidak ingin mengubah): ").strip()
-                password_baru = input("Masukkan Password Baru (kosongkan jika tidak ingin mengubah): ").strip()
-                if username_baru == "":
-                    username_baru = u["username"]
-                if password_baru == "":
-                    password_baru = u["password"]
-                username_sama = False
-                for akun in user:
-                    if akun["username"] == username_baru and akun != u:
-                        username_sama = True
-                        break
-                if username_sama:
-                    print("\nUsername Sudah Digunakan!")
-                    input("Tekan Enter Untuk Mencoba Kembali...")
-                    return
-                password_sama = False
-                for akun in user:
-                    if akun["password"] == password_baru and akun != u:
-                        password_sama = True
-                        break
-                if password_sama:
-                    print("\nPassword Sudah Digunakan!")
-                    input("Tekan Enter Untuk Mencoba Kembali...")
-                    return
-                u["username"] = username_baru
-                u["password"] = password_baru
-                simpan_user(user)
-                print("\nAkun Kasir Berhasil Diubah!")
-                input("Tekan Enter Untuk Kembali...")
-                return
-        if not akun_ditemukan:
-            print("\nUsername Tidak Ditemukan!")
-            input("Tekan Enter Untuk Mencoba Kembali...")
-
 
 # ---------- 3. Ketersediaan Stok ----------
 
@@ -666,8 +600,11 @@ def tambah_menu():
         nama = input("\nMasukkan Nama Menu (0 untuk kembali): ").strip().title()
         if nama == "0":
             return
-        if nama == "":
+        elif nama == "":
             print("Nama Menu Tidak Boleh Kosong!")
+            continue
+        elif "," in nama or '"' in nama:
+            print("Nama Menu tidak boleh memakai koma ataupun petik")
             continue
         nama_sama = False
         for m in menu:
@@ -753,7 +690,11 @@ def ubah_menu():
 
     if nama_baru == "":
         nama_baru = m["nama"]
-
+    elif "," in nama_baru or '"' in nama_baru:
+        print("Nama Menu tidak boleh memakai koma ataupun petikk")
+        input("Enter untuk kembali")
+        return
+    
     if harga_baru == "":
         harga_baru = m["harga"]
     elif not harga_baru.isdigit():
@@ -876,6 +817,42 @@ def hapus_transaksi():
 
 # ======================= MENU KASIR =======================
 
+# ---------- GANTI PASSWORD PERTAMA ----------
+
+def ganti_password_pertama(username):
+    user = baca_user()
+    for u in user:
+        if u["username"] == username:
+            akun = u
+            break
+
+    if akun["wajib_ganti"] == "tidak":
+        return
+
+    tampilan_awal()
+    print("GANTI PASSWORD PERTAMA".center(55))
+    print("\nAnda wajib mengganti password sebelum masuk ke menu utama!")
+
+    while True:
+        pw_baru = input("\nMasukkan password baru: ").strip()
+        if pw_baru == "":
+            print("Password tidak boleh kosong!")
+        elif "," in pw_baru or '"' in pw_baru:
+            print("Tidak boleh memakai koma atau tanda kutip!")
+        elif pw_baru == akun["password"]:
+            print("Password tidak boleh sama dengan password dari owner!")
+        else:
+            ulangi = input("Ulangi Password Baru: ").strip()
+            if ulangi == pw_baru:
+                break
+            else:
+                print("Password tidak cocok!")
+    akun["password"] = pw_baru
+    akun["wajib_ganti"] = "tidak"
+    simpan_user(user)
+    print("\nPassword berhasil diubah!")
+    input("Tekan Enter untuk masuk ke menu utama...")
+
 # ---------- 1. Lihat Profil ----------
 
 def profil(username):
@@ -906,10 +883,12 @@ def lihat_profil(username):
     print("Profil Anda".center(55))
     print(f"Username: {akun['username']}")
     print(f"Password: {'*' * len(akun['password'])}")
+    print(f"Role: {akun['role']}")
     lihat = input("\nLihat Password (y/t): ").lower()
     if lihat == "y":
         print(f"\nUsername: {akun['username']}")
         print(f"Password: {akun['password']}")
+        print(f"Role: {akun['role']}")
     elif lihat == "t":
         return
     else:
@@ -920,12 +899,12 @@ def ubah_password(username):
     tampilan_awal()
     user = baca_user()
     for u in user:
-            if u["username"] == username:
-                pw_lama = u['password']
-                break
+        if u["username"] == username:
+            pw_lama = u['password']
+            break
     print("Ubah Password".center(55))
     while True:
-        pw = input("Masukkan Password Lama Anda (0 untuk batal): ")
+        pw = input("\nMasukkan Password Lama Anda (0 untuk batal): ")
         if pw == "0":
             return
         elif pw == pw_lama:
@@ -934,22 +913,22 @@ def ubah_password(username):
         print("Password Lama Salah")
     
     while True:
-            pw_baru = input("Masukkan Password Baru: ")
-            if pw_baru.strip() == "":
-                print("Password tidak boleh kosong atau spasi")
-                continue
-            elif pw_baru == pw_lama:
-                print("Password tidak boleh sama")
-                continue
-            dipakai = False
-            for u in user:
-                if u['username'] != username and u['password'] == pw_baru:
-                    dipakai = True
-                    break
-            if dipakai:
-                print("Password sudah dipakai kasir lain, pilih yang lain!")
-                continue
+        pw_baru = input("Masukkan Password Baru: ")
+        if pw_baru.strip() == "":
+            print("Password tidak boleh kosong atau spasi")
+            continue
+        elif pw_baru == pw_lama:
+            print("Password tidak boleh sama")
+            continue
+        elif "," in pw_baru or '"' in pw_baru:
+            print("Tidak boleh memakai koma atau tanda kutip!")
+        else:
             break
+    while True:
+        ulang = input("Ulangi Password Baru: ").strip()
+        if ulang == pw_baru:
+            break
+        print("Password tidak cocok, coba lagi")
     
     for u in user:
         if u['username'] == username:
@@ -1318,12 +1297,11 @@ def menu_kasir(username):
         elif pilihan == "5":
             os.system('cls')
             tampilan_awal()
-            print("Logout Berhasil")
+            print("\nLogout Berhasil")
             input("Tekan Enter untuk Login Kembali...")
             return
         else:
-            os.system('cls')
-            print("Menu Tidak Tersedia")
+            print("\nMenu Tidak Tersedia")
             input("Enter untuk melanjutkan...")
 
 login()

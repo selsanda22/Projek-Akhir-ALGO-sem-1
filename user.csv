@@ -1,6 +1,7 @@
-username,password,role
-Tabi,123,owner
-Selsan,kasir1,kasir
-Revi,kasir2,kasir
-Kenzee,kasir3,kasir
-coba,1234,kasir
+username,password,role,wajib_ganti
+Tabi,owner1,owner,tidak
+Selsan,tralalala,kasir,tidak
+Revi,kasir2,kasir,ya
+Kenzee,kasir3,kasir,ya
+coba,1234,kasir,ya
+coba2,gatauapa,kasir,tidak
