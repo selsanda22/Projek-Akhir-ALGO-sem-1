@@ -26,14 +26,12 @@ def tampilan_awal():
     print("🛒 ================================================= 🛒".center(lebar))
 
 def login():
-    user = baca_user()
-    if not user:
-        return
-
     while True:
-        lebar = 55
+        user = baca_user()
+        if not user:
+            return
         tampilan_awal()
-        print("LOGIN".center(lebar))
+        print("LOGIN".center(55))
         username = input("\nMasukkan Username Anda: ")
         password = input("Masukkan Password Anda: ")
         for i in user:
@@ -44,10 +42,10 @@ def login():
                     menu_owner()
                 else:
                     menu_kasir(username)
-                return
-        print("Username atau Password Salah")
-        input("Tekan Enter untuk coba lagi...")
-        os.system('cls')
+                break
+        else:
+            print("Username atau Password Salah")
+            input("Tekan Enter untuk coba lagi...")
 
 #MENU OWNER
 def menu_owner():
@@ -75,7 +73,6 @@ def menu_owner():
         elif pilih == "6":
             print("Logout berhasil.")
             input("Enter untuk kembali ke login...")
-            login()
             return
         else:
             print("Pilihan tidak valid!")
@@ -91,7 +88,6 @@ def simpan_user(user):
         w.writerow(["username", "password", "role"])
         for u in user:
             w.writerow([u["username"], u["password"], u["role"]])
-
 
 def baca_menu():
     menu = []
@@ -120,6 +116,26 @@ def input_angka(pesan):
             return int(input(pesan))
         except ValueError:
             print("Input harus berupa angka!")
+
+def konfirmasi (pesan):
+    while True:
+        jawab = input(f"{pesan} (y/t): ").strip().lower()
+        if jawab == "y":
+            return True
+        elif jawab == "t":
+            return False
+        else:
+            print("Input harus berupa y atau t!")
+
+def pilih_nomor(pesan, maks=None, pesan_lebih="Data tidak ditemukan"):
+    while True:
+        pilih = input(pesan).strip()
+        if not pilih.isdigit():
+            print("Input harus berupa angka!")
+        elif maks is not None and int(pilih) > maks:
+            print(pesan_lebih)
+        else: 
+            return int(pilih)
 
 # ---------- 1. Profil Owner ----------
 
@@ -167,16 +183,10 @@ def lihat_profil_owner():
     print(f"Role    : {akun['role']}")
     print(f"Password: {'*' * len(akun['password'])}")
 
-    while True:
-        lihat = input("\nLihat Password (y/t): ").lower().strip()
-        if lihat == "y":
-            print(f"Password: {akun['password']}")
-            break
-        elif lihat == "t":
-            break
-        print("Input harus y atau t")
+    lihat = konfirmasi("Lihat Password?")
+    if lihat == True:
+        print(f"\nPassword: {akun['password']}")
     input("\nTekan Enter untuk kembali...")
-
 
 def ubah_username_owner():
     user = baca_user()
@@ -269,7 +279,6 @@ def ubah_password_owner():
             continue
         break
 
-    # konfirmasi
     while True:
         ulang = input("Ulangi Password Baru: ").strip()
         if ulang == pw_baru:
@@ -483,16 +492,9 @@ def tambah_stok():
     menu = baca_menu()
     print(tabulate([[i + 1, m["nama"], m["stok"]] for i, m in enumerate(menu)],
                    headers=["No", "Menu", "Stok"], tablefmt="fancy_grid"))
-    while True:
-        pilih = input("\nMasukkan No Menu (0 untuk kembali): ").strip()
-        if pilih == "0":
-            return
-        elif not pilih.isdigit():
-            print("Input harus berupa angka!")
-        elif int(pilih) > len(menu):
-            print("Menu tidak ditemukan!")
-        else:
-            break
+    pilih = pilih_nomor("\nMasukkan No. Menu (0 untuk kembali): ", len(menu), "Menu Tidak Ditemukan")
+    if pilih == 0:
+        return
 
     target = menu[int(pilih) - 1]
     print(f"Menu dipilih: {target['nama']} (stok sekarang {target['stok']})")
@@ -519,16 +521,9 @@ def kurangi_stok():
     menu = baca_menu()
     print(tabulate([[i + 1, m["nama"], m["stok"]] for i, m in enumerate(menu)],
                    headers=["No", "Menu", "Stok"], tablefmt="fancy_grid"))
-    while True:
-        pilih = input("\nMasukkan No Menu (0 untuk kembali): ").strip()
-        if pilih == "0":
-            return
-        elif not pilih.isdigit():
-            print("Input harus berupa angka!")
-        elif int(pilih) > len(menu):
-            print("Menu tidak ditemukan!")
-        else:
-            break
+    pilih = pilih_nomor("\nMasukkan No. Menu (0 untuk kembali): ", len(menu), "Menu Tidak Ditemukan")
+    if pilih == 0:
+        return
     
     target = menu[int(pilih) - 1]
     print(f"Menu dipilih: {target['nama']} (stok sekarang {target['stok']})")
@@ -608,16 +603,10 @@ def saran_stok():
         print(f"{ket}")
         if selisih == 0:
             continue
-        while True:
-            jawab = input("  Terapkan? (y/n): ").strip().lower()
-            if jawab == "y":
-                m["stok"] = saran
-                berubah = True
-                break
-            elif jawab == "n":
-                break
-            else:
-                print("  Input tidak valid! Ketik y atau n.")
+        jawab = konfirmasi("    Terapkan saran?")
+        if jawab == True:
+            m["stok"] = saran
+            berubah = True
 
     if berubah:
         simpan_menu(menu)
@@ -708,112 +697,87 @@ def tambah_menu():
     
 def hapus_menu():
     menu = baca_menu()
-    while True:
-        tampilan_awal()
-        print("HAPUS MENU".center(55))
-        if not menu:
-            print("\nBelum Ada Menu Yang Dapat Dihapus!")
-            input("Tekan Enter Untuk Kembali...")
-            return
-        tabel = []
-        nomor = 1
-        for m in menu:
-            tabel.append([nomor, m["nama"], m["harga"], m["stok"]])
-            nomor += 1
-        print(tabulate(tabel, headers=["No", "Menu", "Harga", "Stok"],
-                       tablefmt="fancy_grid"))
-        pilih = input("\nMasukkan No Menu Yang Ingin Dihapus (0 untuk kembali): ").strip()
-        if pilih == "0":
-            return
-        elif not pilih.isdigit():
-            print("\nInput harus berupa angka!")
-            input("Tekan Enter Untuk Mencoba Kembali...")
-        elif int(pilih) > len(menu):
-            print("\nMenu Tidak Ditemukan!")
-            input("Enter Untuk Mencoba Kembali...")
-        else:
-            target = menu[int(pilih) - 1]
-            while True:
-                yakin = input(f"\nYakin hapus {target['nama']}? (y/t): ").lower().strip()
-                if yakin == "y" or yakin == "t":
-                    break
-                print("Input harus berupa y atau t")
-            if yakin == "y":
-                menu.remove(target)
-                simpan_menu(menu)
-                print("\nMenu Berhasil Dihapus!")
-            else:
-                print("\nHapus menu dibatalkan.")
-            input("Enter Untuk Kembali...")
-            return
+    tampilan_awal()
+    print("HAPUS MENU".center(55))
+    if not menu:
+        print("\nBelum Ada Menu Yang Dapat Dihapus!")
+        input("Tekan Enter Untuk Kembali...")
+        return
+    tabel = []
+    nomor = 1
+    for m in menu:
+        tabel.append([nomor, m["nama"], m["harga"], m["stok"]])
+        nomor += 1
+    print(tabulate(tabel, headers=["No", "Menu", "Harga", "Stok"], 
+                   tablefmt="fancy_grid"))
+
+    pilih = pilih_nomor("\nMasukkan No. Menu yang ingin Dihapus (0 untuk kembali): ", len(menu), "Menu Tidak Ditemukan")
+    if pilih == 0:
+        return
+
+    target = menu[pilih - 1]
+    yakin = konfirmasi(f"\nYakin hapus {target['nama']}?")
+    if yakin == True:
+        menu.remove(target)
+        simpan_menu(menu)
+        print("\nMenu Berhasil Dihapus!")
+    else:
+        print("\nHapus Menu Dibatalkan")
+    input("Enter Untuk Kembali...")
 
 def ubah_menu():
     menu = baca_menu()
-    while True:
-        tampilan_awal()
-        print("UBAH MENU".center(55))
-        if not menu:
-            print("\nBelum Ada Menu Yang Dapat Diubah!")
+    tampilan_awal()
+    print("UBAH MENU".center(55))
+    if not menu:
+        print("\nBelum Ada Menu Yang Dapat Diubah!")
+        input("Tekan Enter Untuk Kembali...")
+        return
+    tabel = []
+    nomor = 1
+    for m in menu:
+        tabel.append([nomor, m["nama"], m["harga"], m["stok"]])
+        nomor += 1
+    print(tabulate(tabel, headers=["No", "Menu", "Harga", "Stok"],
+                    tablefmt="fancy_grid"))
+    pilih = pilih_nomor("\nMasukkan No. Menu Yang Ingin Diubah (0 untuk kembali): ", len(menu), "Menu Tidak Ditemukan!")
+    if pilih == 0:
+        return
+    m = menu[pilih - 1]
+    print("\nData Menu Saat Ini")
+    print("Nama: ", m["nama"])
+    print("Harga: ", m["harga"])
+
+    nama_baru = input("\nMasukkan Nama Menu Baru (kosongkan jika tetap): ").strip().title()
+    harga_baru = input("Masukkan Harga Menu Baru (kosongkan jika tetap): ").strip()
+
+    if nama_baru == "":
+        nama_baru = m["nama"]
+
+    if harga_baru == "":
+        harga_baru = m["harga"]
+    elif not harga_baru.isdigit():
+        print("\nHarga harus berupa angka")
+        input("Enter untuk kembali...")
+        return
+    elif int(harga_baru) == 0:
+        print("\nHarga harus lebih dari 0")
+        input("Enter untuk kembali...")
+        return
+    else:
+        harga_baru = int(harga_baru)
+
+    for menu_lain in menu:
+        if menu_lain != m and str(menu_lain["nama"]).lower() == nama_baru.lower():
+            print("\nNama Menu Sudah Digunakan!")
             input("Tekan Enter Untuk Kembali...")
             return
-        tabel = []
-        nomor = 1
-        for m in menu:
-            tabel.append([nomor, m["nama"], m["harga"], m["stok"]])
-            nomor += 1
-        print(tabulate(tabel, headers=["No", "Menu", "Harga", "Stok"],
-                       tablefmt="fancy_grid"))
 
-        pilih = input("\nMasukkan No Menu Yang Ingin Diubah (0 untuk kembali): ").strip()
-        if pilih == "0":
-            return
-        elif not pilih.isdigit():
-            print("\nInput harus berupa angka!")
-            input("Tekan Enter Untuk Mencoba Kembali...")
-        elif int(pilih) > len(menu):
-            print("\nMenu Tidak Ditemukan!")
-            input("Tekan Enter Untuk Mencoba Kembali...")
-        else:
-            m = menu[int(pilih) - 1]
-            print("\nData Menu Saat Ini")
-            print("Nama: ", m["nama"])
-            print("Harga: ", m["harga"])
-
-            nama_baru = input("\nMasukkan Nama Menu Baru (kosongkan jika tetap): ").strip().title()
-            harga_baru = input("Masukkan Harga Menu Baru (kosongkan jika tetap): ").strip()
-
-            if nama_baru == "":
-                nama_baru = m["nama"]
-            if harga_baru == "":
-                harga_baru = m["harga"]
-            else:
-                try:
-                    harga_baru = int(harga_baru)
-                    if harga_baru <= 0:
-                        print("\nHarga Harus Lebih dari 0!")
-                        input("Tekan Enter Untuk Kembali...")
-                        return
-                except ValueError:
-                    print("\nHarga Harus Berupa Angka!")
-                    input("Tekan Enter Untuk Kembali...")
-                    return
-
-            nama_sama = False
-            for menu_lain in menu:
-                if menu_lain["nama"].lower() == nama_baru.lower() and menu_lain != m:
-                    nama_sama = True
-                    break
-            if nama_sama:
-                print("\nNama Menu Sudah Digunakan!")
-                input("Tekan Enter Untuk Kembali...")
-                return
-
-            m["nama"] = nama_baru
-            m["harga"] = harga_baru
-            simpan_menu(menu)
-            print("\nMenu Berhasil Diubah!")
-            input("Tekan Enter Untuk Kembali...")
-            return
+    m["nama"] = nama_baru
+    m["harga"] = harga_baru
+    simpan_menu(menu)
+    print("\nMenu Berhasil Diubah!")
+    input("Tekan Enter Untuk Kembali...")
 
 # -------------- 5. Rekap penjualan ------------------
 
@@ -895,28 +859,16 @@ def hapus_transaksi():
     print(tabulate(tabel, headers=["No"] + kolom,
                    tablefmt="fancy_grid", disable_numparse=True))
 
-    while True:
-        pilih = input("\nPilih No Transaksi yang ingin dihapus (0 untuk batal): ").strip()
-        if not pilih.isdigit():
-            print("Input harus berupa angka!")
-        elif pilih == "0":
-            return
-        elif int(pilih) > len(daftar_waktu):
-            print("Transaksi tidak ditemukan")
-        else:
-            break
+    pilih = pilih_nomor("\nPilih No. Transaksi yang ingin dihapus (0 untuk batal): ", len(daftar_waktu), "Transaksi Tidak Ditemukan!")
+    if pilih == 0:
+        return
 
-    waktu = daftar_waktu[int(pilih) - 1]
-    while True:
-        yakin = input(f"\nYakin hapus transaksi {waktu}? (y/t): ").lower().strip()
-        if yakin == "y" or yakin == "t":
-            break
-        print("Input harus berupa y atau t")
-    if yakin == "t":
+    waktu = daftar_waktu[pilih - 1]
+    yakin = konfirmasi(f"\nYakin hapus transaksi {waktu}?")
+    if yakin == False:
         print("Hapus transaksi dibatalkan")
         input("\nTekan Enter untuk kembali...")
         return
-    
     df = df[df["tanggal"] != waktu]
     df.to_csv("penjualan.csv", index=False)
     print("\nTransaksi berhasil dihapus!")
@@ -984,7 +936,7 @@ def ubah_password(username):
     while True:
             pw_baru = input("Masukkan Password Baru: ")
             if pw_baru.strip() == "":
-                print("Pasword tidak boleh kosong atau spasi")
+                print("Password tidak boleh kosong atau spasi")
                 continue
             elif pw_baru == pw_lama:
                 print("Password tidak boleh sama")
@@ -1054,7 +1006,7 @@ def transaksi(username):
     while True:
         print(f"\nOrderan Menu ke-{len(pesanan) + 1}")
         no_menu = input_angka("Masukkan No Menu yang ingin Dipesan (0 untuk batal): ")
-        if no_menu ==0:
+        if no_menu == 0:
             return
         elif no_menu <= 0 or no_menu > len(menu):
             print("No Menu tidak Tersedia")
@@ -1084,22 +1036,14 @@ def transaksi(username):
         })
         print("Berhasil Ditambahkan ke Pesanan")
 
-        while True:
-            tambah_pesanan = input("Tambah Pesanan? (y/t): ").lower()
-            if tambah_pesanan == "y" or tambah_pesanan == "t":
-                break
-            print("Input Hanya boleh y atau t")
-        if tambah_pesanan == "t":
+        tambah_pesanan = konfirmasi("Tambah Pesanan?")
+        if tambah_pesanan == False:
             break
 
     persen_dsikon = 0
     status_member = "Bukan Member"
-    while True:
-        member = input("Punya Member? (y/t): ").lower()
-        if member == "y" or member == "t":
-            break
-        print("Input Hanya Boleh y atau t")
-    if member == "y":
+    member = konfirmasi("\nPunya Member?")
+    if member == True:
         data_member = pd.read_csv("member.csv", dtype=str)
         while True:
             no_telp = input("Masukkan No. Telpon Member (b untuk batal): ").strip()
@@ -1236,7 +1180,7 @@ def tambah_member():
         else:
             break
     while True:
-        nomor = input("Masukkan Nomor Telepon (0 untuk batal): ").strip()
+        nomor = input("Masukkan Nomor Telpon (0 untuk batal): ").strip()
         if nomor == "0":
             return
         elif not nomor.isdigit():
@@ -1248,7 +1192,7 @@ def tambah_member():
         else:
             break
 
-    data_baru = pd.DataFrame([{"nama": nama, "nomor telepon": nomor}])
+    data_baru = pd.DataFrame([{"nama": nama, "nomor telpon": nomor}])
     data_baru.to_csv("member.csv", mode="a", header=False, index=False)
     print("Member berhasil ditambahkan!")
     input("Tekan enter untuk kembali...")
@@ -1265,41 +1209,18 @@ def hapus_member():
     tampil_member.index += 1
     print(tabulate(tampil_member, headers="keys", tablefmt="fancy_grid", disable_numparse=True))
 
-    while True:
-        pilih = input("Pilih No. Member yang ingin dihapus (0 untuk batal): ").strip()
-        if not pilih.isdigit():
-            print("Input harus berupa angka!")
-            continue
-        pilih = int(pilih)
-        if pilih == 0:
-            break
-        elif pilih > len(member):
-            print("Member tidak ditemukan")
-            continue
-
-        idx = pilih - 1
-        while True:
-            yakin = input(f"Yakin hapus {member.at[idx, 'nama']} (y/t)? ").lower().strip()
-            if yakin == "y" or yakin == "t":
-                break
-            else:
-                print("Input harus berupa y atau t")
-                continue
-        if yakin == "y":
-            data =[]
-            for i in range(len(member)):
-                if i != idx:
-                    data.append({
-                        "nama": member.at[i, "nama"],
-                        "nomor telpon": member.at[i, "nomor telpon"],
-                    })
-            member = pd.DataFrame(data, columns=["nama", "nomor telpon"])
-            member.to_csv("member.csv", index=False)
-            print("Member berhasil dihapus!")
-        else:
-            print("Hapus Member dibatalkan")
-        break
-    input("Tekan enter untuk kembali...")
+    pilih = pilih_nomor("Pilih No. Member yang ingin Dihapus (0 untuk batal): ", len(member), "Member tidak ditemukan")
+    if pilih == 0:
+        return
+    idx = pilih - 1
+    yakin = konfirmasi(f"Yakin hapus {member.at[idx, 'nama']}?")
+    if yakin == True:
+        member = member.drop(idx)
+        member.to_csv("member.csv", index=False)
+        print("Member berhasil dihapus")
+    else:
+        print("Hapus Member dibatalkan")
+    input("Tekan enter untuk kembali")
 
 def ubah_member():
     tampilan_awal()
@@ -1314,46 +1235,38 @@ def ubah_member():
     tampil.index += 1
     print(tabulate(tampil, headers="keys", tablefmt="fancy_grid", disable_numparse=True))
 
-    while True:
-        pilih = input("Pilih No Member yang ingin diubah (0 untuk batal): ").strip()
-        if not pilih.isdigit():
-            print("Input harus berupa angka!")
-            continue
-        pilih = int(pilih)
-        if pilih == 0:
-            break
-        elif pilih > len(member):
-            print("Member tidak ditemukan")
-            continue
+    pilih = pilih_nomor("Pilih No Member yang ingin diubah (0 untuk batal): ", len(member), "Member tidak ditemukan")
+    if pilih == 0:
+        return
 
-        idx = pilih - 1
-        while True:
-            nama_baru = input("Masukkan Nama Baru: ").strip()
-            if not nama_baru.isalpha():
-                continue
+    idx = pilih - 1
+    while True:
+        nama_baru = input("Masukkan Nama Baru: ").strip()
+        if not nama_baru.isalpha():
+            print("Nama hanya boleh berisi huruf")
+        else:
             break
-        while True:
-            nomor_baru = input("Masukkan Nomor Telpon Baru: ").strip()
-            if not nomor_baru.isdigit():
-                print("Nomor Telpon harus berupa angka!")
-                continue
-            elif len(nomor_baru) < 10 or len(nomor_baru) > 12:
-                print("Nomor Telpon harus 10 sampai 12 digit!")
+    
+    while True:
+        nomor_baru = input("Masukkan Nomor Telpon Baru: ").strip()
+        if not nomor_baru.isdigit():
+            print("Nomor Telpon harus berupa angka!")
+        elif len(nomor_baru) < 10 or len(nomor_baru) > 12:
+            print("Nomor Telpon harus 10 sampai 12 digit!")
+        else:
+            dipakai = False
+            for i in range(len(member)):
+                if i != idx and member.at[i, "nomor telpon"] == nomor_baru:
+                    dipakai = True
+            if dipakai == True:
+                print("Nomor Telpon sudah dipakai")
             else:
-                dipakai = False
-                for i in range(len(member)):
-                    if i != idx and member.at[i, "nomor telpon"] == nomor_baru:
-                        dipakai = True
-                        continue
-                if dipakai:
-                    print("Nomor Telpon sudah dipakai")
-                else:
-                    break
-        member.at[idx, "nama"] = nama_baru
-        member.at[idx, "nomor telpon"] = nomor_baru
-        member.to_csv("member.csv", index=False)
-        print("Data member berhasil diubah")
-        break
+                break
+
+    member.at[idx, "nama"] = nama_baru
+    member.at[idx, "nomor telpon"] = nomor_baru
+    member.to_csv("member.csv", index=False)
+    print("Data member berhasil diubah")
     input("\nTekan enter untuk kembali...")
 
 def kelola_member():
@@ -1407,7 +1320,6 @@ def menu_kasir(username):
             tampilan_awal()
             print("Logout Berhasil")
             input("Tekan Enter untuk Login Kembali...")
-            login()
             return
         else:
             os.system('cls')
