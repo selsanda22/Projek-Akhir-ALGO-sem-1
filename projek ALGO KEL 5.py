@@ -138,6 +138,14 @@ def pilih_nomor(pesan, maks=None, pesan_lebih="Data tidak ditemukan"):
         else: 
             return int(pilih)
 
+def baca_member():
+    try:
+        return pd.read_csv("member.csv", dtype=str)
+    except (FileNotFoundError, pd.errors.EmptyDataError):
+        kosong = pd.DataFrame(columns=["nama", "nomor telpon"], dtype=str)
+        kosong.to_csv("member.csv", index=False)
+        return kosong
+
 # ---------- 1. Profil Owner ----------
 
 def cari_owner(user):
@@ -167,7 +175,6 @@ def profil_owner():
         else:
             print("\nPilihan Tidak Valid!")
             input("Tekan Enter Untuk Kembali...")
-
 
 def lihat_profil_owner():
     user = baca_user()
@@ -974,7 +981,16 @@ def transaksi(username):
     if tipe == "3":
         return
     
-    menu = pd.read_csv("menu.csv")
+    try:
+        menu = pd.read_csv("menu.csv")
+    except (FileNotFoundError, pd.errors.EmptyDataError):
+        print("\nFile menu.csv tidak ditemukan atau kosong!")
+        input("Tekan Enter untuk kembali...")
+        return
+    if menu.empty:
+        print("\nBelum ada menu yang tersedia!")
+        input("Tekan Enter untuk kembali...")
+        return
     tampilkan_menu = menu.copy()
     tampilkan_menu.index += 1
     print("\nDaftar Menu Kafe Kaching:")
@@ -1023,7 +1039,7 @@ def transaksi(username):
     status_member = "Bukan Member"
     member = konfirmasi("\nPunya Member?")
     if member == True:
-        data_member = pd.read_csv("member.csv", dtype=str)
+        data_member = baca_member()
         while True:
             no_telp = input("Masukkan No. Telpon Member (b untuk batal): ").strip()
             if no_telp.lower() == "b":
@@ -1136,7 +1152,7 @@ def rekap_penjualan():
 def lihat_member():
     tampilan_awal()
     print("Daftar Member")
-    member = pd.read_csv("member.csv", dtype=str)
+    member = baca_member()
     if len(member) == 0:
         print("Belum Ada Member")
     else:
@@ -1149,7 +1165,7 @@ def lihat_member():
 def tambah_member():
     tampilan_awal()
     print("Tambah Akun Member".center(55))
-    member = pd.read_csv("member.csv", dtype=str)
+    member = baca_member()
     while True:
         nama = input("\nMasukkan Nama (0 untuk batal): ").strip()
         if nama.lower() == "0":
@@ -1179,7 +1195,7 @@ def tambah_member():
 def hapus_member():
     tampilan_awal()
     print("Hapus Akun Member".center(55))
-    member = pd.read_csv("member.csv", dtype=str)
+    member = baca_member()
     if len(member) == 0:
         print("Belum ada member")
         input("Tekan enter untuk kembali...")
@@ -1204,7 +1220,7 @@ def hapus_member():
 def ubah_member():
     tampilan_awal()
     print("Ubah Akun Member".center(55))
-    member = pd.read_csv("member.csv", dtype=str)
+    member = baca_member()
     if len(member) == 0:
         print("Belum Ada Member")
         input("Tekan enter untuk kembali...")
