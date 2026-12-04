@@ -621,7 +621,7 @@ def lihat_menu():
 def tambah_menu():
     menu = baca_menu()
     tampilan_awal()
-    print("TAMBAH MENU".center(40))
+    print("TAMBAH MENU".center(55))
     while True:
         nama = input("\nMasukkan Nama Menu (0 untuk kembali): ").strip().title()
         if nama == "0":
@@ -641,18 +641,21 @@ def tambah_menu():
             print("Nama Menu Sudah Tersedia!")
         else:
             break
+
     while True:
         harga = input_angka("Masukkan Harga Menu: ")
         if harga <= 0:
             print("Harga harus lebih dari 0!")
         else:
             break
-    while True:
-        stok = input_angka("Masukkan Stok Awal: ")
-        if stok < 0:
-            print("Stok Tidak Boleh Kurang Dari 0!")
-        else:
-            break
+
+    stok = stok_awal
+    # while True:
+    #     stok = input_angka("Masukkan Stok Awal: ")
+    #     if stok < 0:
+    #         print("Stok Tidak Boleh Kurang Dari 0!")
+    #     else:
+    #         break
     menu.append({"nama": nama, "harga": harga, "stok": stok})
     simpan_menu(menu)
     print("\nMenu Berhasil Ditambahkan!")
