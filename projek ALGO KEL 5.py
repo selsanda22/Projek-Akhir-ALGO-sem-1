@@ -943,6 +943,7 @@ def profil(username):
     print("Pilih Menu:")
     print("1. Lihat Profil")
     print("2. Ubah Password")
+    print("3. Kembali")
 
     pilihan = input("Pilih Menu (1/2): ")
 
@@ -950,9 +951,10 @@ def profil(username):
         lihat_profil(username)
     elif pilihan == "2":
         ubah_password(username)
+    elif pilihan == "3":
+        return
     else:
-        os.system('cls')
-        print("Menu Tidak Tersedia")
+        print("\nMenu Tidak Tersedia")
         input("Enter untuk melanjutkan...")
 
 def lihat_profil(username):
@@ -968,9 +970,7 @@ def lihat_profil(username):
     print(f"Role: {akun['role']}")
     lihat = input("\nLihat Password (y/t): ").lower()
     if lihat == "y":
-        print(f"\nUsername: {akun['username']}")
-        print(f"Password: {akun['password']}")
-        print(f"Role: {akun['role']}")
+        print(f"\nPassword: {akun['password']}")
     elif lihat == "t":
         return
     else:
