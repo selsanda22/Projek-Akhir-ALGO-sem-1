@@ -914,7 +914,6 @@ def lihat_profil(username):
     else:
         print("Input harus y/t")
     input("\nTekan Enter untuk kembali...")
-    return
 
 def ubah_password(username):
     tampilan_awal()
