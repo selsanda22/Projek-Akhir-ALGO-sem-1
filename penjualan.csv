@@ -10,3 +10,10 @@ tanggal,kasir,tipe,no meja,menu,jumlah,harga,subtotal,diskon,total,keterangan
 2026-11-26 11:59:24,Revi,Dine In,1,Nasi Goreng Spesial,1,27000,27000,1350,25650,Member
 2026-11-29 16:08:04,Selsan,Dine In,4,Chocolate Regal Indulgence,3,20000,60000,0,60000,Bukan Member
 2026-11-29 16:08:04,Selsan,Dine In,4,Cireng Kuah Keju,1,15000,15000,0,15000,Bukan Member
+2026-12-04 15:22:55,Selsan,Dine In,6,Mix Platter,1,27000,27000,1516,25484,Member
+2026-12-04 15:22:55,Selsan,Dine In,6,Kentang Goreng,2,12000,24000,1516,22484,Member
+2026-12-04 15:22:55,Selsan,Dine In,6,Lychee Tea,4,10000,40000,1518,38482,Member
+2026-12-04 15:32:46,coba2,Dine In,1,Ricebowl Chicken Teriyaki,2,27000,54000,0,54000,Bukan Member
+2026-12-04 15:32:46,coba2,Dine In,1,Nasi Goreng Spesial,1,27000,27000,0,27000,Bukan Member
+2026-12-04 15:32:46,coba2,Dine In,1,Roti Bakar Coklat Keju,1,15000,15000,0,15000,Bukan Member
+2026-12-04 15:32:46,coba2,Dine In,1,Dimsum Mentai,2,25000,50000,0,50000,Bukan Member

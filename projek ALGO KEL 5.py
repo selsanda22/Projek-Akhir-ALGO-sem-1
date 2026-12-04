@@ -878,12 +878,12 @@ def ganti_password_pertama(username):
 def profil(username):
     tampilan_awal()
     print("PROFIL".center(55))
-    print("Pilih Menu:")
+    print("\nPilih Menu:")
     print("1. Lihat Profil")
     print("2. Ubah Password")
     print("3. Kembali")
 
-    pilihan = input("Pilih Menu (1/2): ")
+    pilihan = input("\nPilih Menu (1-3): ")
 
     if pilihan == "1":
         lihat_profil(username)
@@ -902,8 +902,8 @@ def lihat_profil(username):
         if u["username"] == username:
             akun = u
             break
-    print("Profil Anda".center(55))
-    print(f"Username: {akun['username']}")
+    print("PROFIL ANDA".center(55))
+    print(f"\nUsername: {akun['username']}")
     print(f"Password: {'*' * len(akun['password'])}")
     print(f"Role: {akun['role']}")
     lihat = input("\nLihat Password (y/t): ").lower()
@@ -914,6 +914,7 @@ def lihat_profil(username):
     else:
         print("Input harus y/t")
     input("\nTekan Enter untuk kembali...")
+    return
 
 def ubah_password(username):
     tampilan_awal()
@@ -961,22 +962,18 @@ def ubah_password(username):
 # ---------- 2. Transaksi ----------
 
 def transaksi(username):
-    tampilan_awal()
-    print("TRANSAKSI".center(55))
-
     while True:
-        print("Tipe Pesanan")
+        tampilan_awal()
+        print("TRANSAKSI".center(55))
+        print("\nTipe Pesanan")
         print("1. Dine In")
         print("2. Take Away")
         print("3. Kembali")
-        tipe = input("Pilih Tipe Pesanan (1/2/3): ")
+        tipe = input("\nPilih Tipe Pesanan (1/2/3): ")
         if tipe == "1" or tipe == "2" or tipe == "3":
             break
         print("Masukkan Angka 1,2 atau 3!")
         input("\nEnter untuk melanjutkan...")
-        os.system('cls')
-        tampilan_awal()
-        print("TRANSAKSI".center(55))
 
     no_meja = "-"
     tipe_pesanan = "Take Away"
@@ -1164,7 +1161,7 @@ def rekap_penjualan():
 
 def lihat_member():
     tampilan_awal()
-    print("Daftar Member")
+    print("DAFTAR MEMBER".center(55))
     member = baca_member()
     if len(member) == 0:
         print("Belum Ada Member")
@@ -1174,7 +1171,7 @@ def lihat_member():
 
 def tambah_member():
     tampilan_awal()
-    print("Tambah Akun Member".center(55))
+    print("TAMBAH AKUN MEMBER".center(55))
     member = baca_member()
     daftar_telp = list(member["nomor telpon"])  
     while True:
@@ -1186,7 +1183,7 @@ def tambah_member():
         else:
             break
     while True:
-        nomor = input("Masukkan Nomor Telpon (0 untuk batal): ").strip()
+        nomor = input("\nMasukkan Nomor Telpon (0 untuk batal): ").strip()
         if nomor == "0":
             return
         elif not nomor.isdigit():
@@ -1201,20 +1198,20 @@ def tambah_member():
     data_baru = pd.DataFrame([{"nama": nama, "nomor telpon": nomor}])
     member = pd.concat([member, data_baru], ignore_index=True)
     member.to_csv("member.csv", index=False)
-    print("Member berhasil ditambahkan!")
+    print("\nMember berhasil ditambahkan!")
     input("Tekan enter untuk kembali...")
 
 def hapus_member():
     tampilan_awal()
-    print("Hapus Akun Member".center(55))
+    print("HAPUS AKUN MEMBER".center(55))
     member = baca_member()
     if len(member) == 0:
-        print("Belum ada member")
-        input("Tekan enter untuk kembali...")
+        print("\nBelum ada member")
+        input("\nTekan enter untuk kembali...")
         return
     tampilkan_tabel(member)   
 
-    pilih = pilih_nomor("Pilih No. Member yang ingin Dihapus (0 untuk batal): ", len(member), "Member tidak ditemukan")
+    pilih = pilih_nomor("\nPilih No. Member yang ingin Dihapus (0 untuk batal): ", len(member), "Member tidak ditemukan")
     if pilih == 0:
         return
     idx = pilih - 1
@@ -1222,23 +1219,23 @@ def hapus_member():
     if yakin == True:
         member = member.drop(idx)
         member.to_csv("member.csv", index=False)
-        print("Member berhasil dihapus")
+        print("\nMember berhasil dihapus")
     else:
-        print("Hapus Member dibatalkan")
+        print("\nHapus Member dibatalkan")
     input("Tekan enter untuk kembali")
 
 def ubah_member():
     tampilan_awal()
-    print("Ubah Akun Member".center(55))
+    print("UBAH AKUN MEMBER".center(55))
     member = baca_member()
     if len(member) == 0:
-        print("Belum Ada Member")
-        input("Tekan enter untuk kembali...")
+        print("\nBelum Ada Member")
+        input("\nTekan enter untuk kembali...")
         return
 
     tampilkan_tabel(member) 
 
-    pilih = pilih_nomor("Pilih No Member yang ingin diubah (0 untuk batal): ", len(member), "Member tidak ditemukan")
+    pilih = pilih_nomor("\nPilih No Member yang ingin diubah (0 untuk batal): ", len(member), "Member tidak ditemukan")
     if pilih == 0:
         return
 
@@ -1281,7 +1278,7 @@ def kelola_member():
         print("3. Hapus Akun Member")
         print("4. Ubah Akun Member")
         print("5. Kembali")
-        pilihan = input("Pilih Menu (1/2/3/4/5): ").strip()
+        pilihan = input("\nPilih Menu (1/2/3/4/5): ").strip()
         if pilihan == "1":
             lihat_member()
         elif pilihan =="2":
@@ -1293,7 +1290,7 @@ def kelola_member():
         elif pilihan == "5":
             break
         else:
-            print("Pilihan Tidak Valid")
+            print("\nPilihan Tidak Valid")
             input("Enter untuk melanjutkan...")
 
 # ---------- Menu Utama Kasir ----------
@@ -1302,13 +1299,13 @@ def menu_kasir(username):
     while True:
         tampilan_awal()
         print("MENU UTAMA KASIR".center(55))
-        print("1. Profil")
+        print("\n1. Profil")
         print("2. Transaksi")
         print("3. Rekap Penjualan")
         print("4. Kelola Member")
         print("5. Logout")
 
-        pilihan = input("Pilih Menu (1/2/3/4/5): ")
+        pilihan = input("\nPilih Menu (1/2/3/4/5): ")
 
         if pilihan == "1":
             profil(username)
