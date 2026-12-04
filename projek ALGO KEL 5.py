@@ -650,12 +650,7 @@ def tambah_menu():
             break
 
     stok = stok_awal
-    # while True:
-    #     stok = input_angka("Masukkan Stok Awal: ")
-    #     if stok < 0:
-    #         print("Stok Tidak Boleh Kurang Dari 0!")
-    #     else:
-    #         break
+    
     menu.append({"nama": nama, "harga": harga, "stok": stok})
     simpan_menu(menu)
     print("\nMenu Berhasil Ditambahkan!")
