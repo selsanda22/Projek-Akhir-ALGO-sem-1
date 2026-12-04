@@ -462,7 +462,7 @@ def kelola_stok():
     while True:
         tampilan_awal()
         print("KETERSEDIAAN STOK".center(55))
-        print("\n1. Tambah Stok\n2. Kurangi Stok\n3. Saran Stok Besok\n4. Kembali")
+        print("\n1. Tambah Stok\n2. Kurangi Stok\n3. Saran Stok\n4. Kembali")
         pilih = input("Pilih: ")
 
         if pilih == "1":
@@ -611,7 +611,7 @@ def hitung_saran(m, penjualan, hari_buka):
 
 def saran_stok():
     tampilan_awal()
-    print("SARAN STOK BESOK".center(55))
+    print("SARAN STOK".center(55))
     menu = baca_menu()
     penjualan = baca_penjualan()
     hari_buka = daftar_hari_buka(penjualan)   # [DIUBAH-D] dulu date.today()
@@ -1241,7 +1241,7 @@ def lihat_member():
         print("Belum Ada Member")
     else:
         tampilkan_tabel(member)   # [DIUBAH-B][DIUBAH-G] dulu .copy() dan index += 1
-    input("\nTekan Enter untuk Kembali")
+    input("\nTekan Enter untuk Kembali...")
 
 def tambah_member():
     tampilan_awal()
