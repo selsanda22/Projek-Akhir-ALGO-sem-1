@@ -1,52 +1,22 @@
-# =====================================================================
-# KACHING - Program Kasir Kafe (versi disesuaikan dengan materi Sem 1)
-#
-# CARA BACA PENANDA (tekan Ctrl+F lalu cari kata "DIUBAH" / "BARU"):
-#   [DIUBAH-A]  modul csv, readlines(), split(), mode="a" di to_csv
-#               -> pandas read_csv / to_csv / concat (materi File & Data Handling)
-#   [DIUBAH-B]  tabulate TETAP dipakai, tapi pemanggilannya dirapikan lewat tampilkan_tabel()
-#               (nomor urut kolom "No", tanpa .copy() dan index += 1)
-#   [DIUBAH-C]  os.path.exists dihapus (os.system('cls') tetap dipakai)
-#   [DIUBAH-D]  datetime/timedelta/to_datetime/strftime/.dt
-#               -> slicing string [:10] + list
-#   [DIUBAH-F]  is None / is not / for-else / default None / round() /
-#               format :, :+d :.1f -> ==, flag, //, %, ternary
-#   [DIUBAH-G]  dict.get(), key tuple, max/min, set(), list.index(),
-#               .values, .tolist(), .copy(), .empty -> loop, list(), len()
-#   [DIPERTAHANKAN] 2 hal yang tidak ada di materi dan tidak ada penggantinya
-#               (pd.Timestamp.now() dan dtype=str), lihat penjelasan di kodenya
-# =====================================================================
-
-# [DIUBAH-A][DIUBAH-D]
-# import csv dan datetime dihapus (diganti pandas). os dan tabulate tetap dipakai.
 import os
 import pandas as pd
 from tabulate import tabulate
 
-
 # ---------- Fungsi bantu tampilan & teks ----------
 
 def cetak_tabel(df, daftar_no):
-    # [BARU-B] pembungkus tabulate. daftar_no = isi kolom "No" untuk tiap baris
-    # (showindex=... memakai list nomor itu sebagai kolom paling kiri)
     print(tabulate(df, headers=["No"] + list(df.columns), tablefmt="fancy_grid",
                    showindex=daftar_no, disable_numparse=True))
 
 def tampilkan_tabel(df):
-    # [BARU-B] nomor urut 1, 2, 3, ... (list(range(...)) = materi Sequential)
     cetak_tabel(df, list(range(1, len(df) + 1)))
 
 def tampilkan_menu(menu):
-    # [BARU-B] dipakai di banyak tempat (dulu tabulate ditulis berulang-ulang)
     tabel = pd.DataFrame([[m["nama"], m["harga"], m["stok"]] for m in menu],
                          columns=["Menu", "Harga", "Stok"])
     tampilkan_tabel(tabel)
 
 def waktu_sekarang():
-    # [DIPERTAHANKAN] Materi tidak membahas cara ambil jam/tanggal sama sekali,
-    # padahal struk & rekap harian butuh waktu transaksi. Dipakai pandas
-    # (yang sudah ada di materi) dan HANYA di fungsi ini.
-    # Hasil: "2026-12-03 11:01:23" (str() + slicing [:19] = materi)
     return str(pd.Timestamp.now())[:19]
 
 
@@ -55,8 +25,6 @@ def waktu_sekarang():
 def baca_user():
     user = []
     try:
-        # [DIUBAH-A] dulu: open + readlines() + split(",")
-        # [DIPERTAHANKAN] dtype=str supaya password angka seperti "0123" tidak kehilangan angka 0
         df = pd.read_csv("user.csv", dtype=str)
         for i in range(len(df)):
             user.append({"username": df.at[i, "username"],
@@ -68,7 +36,6 @@ def baca_user():
     return user
 
 def simpan_user(user):
-    # [DIUBAH-A] dulu: csv.writer
     df = pd.DataFrame(user, columns=["username", "password", "role", "wajib_ganti"])
     df.to_csv("user.csv", index=False)
 
@@ -88,7 +55,7 @@ def login():
         print("LOGIN".center(55))
         username = input("\nMasukkan Username Anda: ")
         password = input("Masukkan Password Anda: ")
-        ditemukan = False   # [DIUBAH-F] dulu for-else, sekarang pakai variabel penanda
+        ditemukan = False   
         for i in user:
             if i["username"] == username and i["password"] == password:
                 ditemukan = True
@@ -142,7 +109,6 @@ stok_awal = 50
 def baca_menu():
     menu = []
     try:
-        # [DIUBAH-A] dulu: open + readlines() + split(",")
         df = pd.read_csv("menu.csv")
         for i in range(len(df)):
             menu.append({"nama": df.at[i, "nama"],
@@ -153,7 +119,6 @@ def baca_menu():
     return menu
 
 def simpan_menu(menu):
-    # [DIUBAH-A] dulu: csv.writer
     df = pd.DataFrame(menu, columns=["nama", "harga", "stok"])
     df.to_csv("menu.csv", index=False)
 
@@ -175,8 +140,6 @@ def konfirmasi (pesan):
             print("Input harus berupa y atau t!")
 
 def pilih_nomor(pesan, maks, pesan_lebih="Data tidak ditemukan"):
-    # [DIUBAH-F] maks=None dihapus (semua pemanggilan selalu mengisi maks),
-    #            jadi tidak perlu cek "is not None"
     while True:
         pilih = input(pesan).strip()
         if not pilih.isdigit():
@@ -188,10 +151,8 @@ def pilih_nomor(pesan, maks, pesan_lebih="Data tidak ditemukan"):
 
 def baca_member():
     try:
-        # [DIPERTAHANKAN] dtype=str supaya nomor telpon "08123..." tidak kehilangan angka 0 di depan
         return pd.read_csv("member.csv", dtype=str)
     except FileNotFoundError:
-        # [DIUBAH-A] dulu ada pd.errors.EmptyDataError; pola ini sama dengan contoh CRUD di materi
         kosong = pd.DataFrame({"nama": [], "nomor telpon": []})
         kosong.to_csv("member.csv", index=False)
         return kosong
@@ -232,7 +193,7 @@ def lihat_profil_owner():
     tampilan_awal()
     print("PROFIL ANDA".center(55))
 
-    if akun == None:   # [DIUBAH-F] dulu "is None"
+    if akun == None: 
         print("\nData owner tidak ditemukan!")
         input("\nTekan Enter untuk kembali...")
         return
@@ -252,7 +213,7 @@ def ubah_username_owner():
     tampilan_awal()
     print("UBAH USERNAME OWNER".center(55))
 
-    if akun == None:   # [DIUBAH-F] dulu "is None"
+    if akun == None:  
         print("\nData owner tidak ditemukan!")
         input("\nTekan Enter untuk kembali...")
         return
@@ -283,8 +244,6 @@ def ubah_username_owner():
 
         dipakai = False
         for u in user:
-            # [DIUBAH-F] dulu "u is not akun and ..."; tidak perlu lagi karena
-            # username milik akun sendiri sudah ditolak di atas
             if u["username"] == username_baru:
                 dipakai = True
                 break
@@ -305,7 +264,7 @@ def ubah_password_owner():
     tampilan_awal()
     print("UBAH PASSWORD OWNER".center(55))
 
-    if akun == None:   # [DIUBAH-F] dulu "is None"
+    if akun == None:  
         print("\nData owner tidak ditemukan!")
         input("\nTekan Enter untuk kembali...")
         return
@@ -536,34 +495,23 @@ def kurangi_stok():
     input("Tekan Enter untuk kembali...")
 
 # ---------- 3. Saran Stok Besok ----------
-# [DIUBAH-D][DIUBAH-F][DIUBAH-G] Bagian ini paling banyak diubah.
-# Dulu: datetime/timedelta, dictionary dengan key tuple, .get(), min/max,
-#       rumus pembulatan -(-a // b), format :+d dan :.1f.
-# Sekarang: semua pakai list + loop + if + operator // dan % (semua ada di materi).
-#
-# Logika saran (sama dengan sebelumnya):
-#   rata-rata terjual per hari buka (maks. 7 hari terakhir) + buffer 10%, dibulatkan ke atas.
 
 jendela_hari = 7
 buffer_persen = 10
 
-
 def baca_penjualan():
-    # [DIUBAH-D][DIUBAH-G] dulu dictionary { (menu, tanggal): jumlah }
-    # sekarang list berisi dictionary kecil: {"menu":..., "hari":..., "jumlah":...}
     penjualan = []
     try:
-        df = pd.read_csv("penjualan.csv")   # [DIUBAH-A] dulu csv.DictReader
+        df = pd.read_csv("penjualan.csv")  
         for i in range(len(df)):
             penjualan.append({"menu": df.at[i, "menu"].lower(),
-                              "hari": df.at[i, "tanggal"][:10],   # "2026-12-03 11:01:23" -> "2026-12-03"
+                              "hari": df.at[i, "tanggal"][:10],  
                               "jumlah": int(df.at[i, "jumlah"])})
     except FileNotFoundError:
         print("Belum ada data penjualan!")
     return penjualan
 
 def daftar_hari_buka(penjualan):
-    # [BARU-D] kumpulan tanggal yang ada transaksi, diurutkan, ambil maks. 7 hari terakhir
     hari_buka = []
     for p in penjualan:
         if p["hari"] not in hari_buka:
@@ -575,11 +523,11 @@ def daftar_hari_buka(penjualan):
 
 def hitung_saran(m, penjualan, hari_buka):
     nama = m["nama"].lower()
-    hari_pertama = ""   # tanggal pertama menu ini laku
-    total = 0           # total porsi terjual di hari_buka
+    hari_pertama = ""   
+    total = 0       
     for p in penjualan:
         if p["menu"] == nama:
-            if hari_pertama == "" or p["hari"] < hari_pertama:   # string tanggal bisa dibandingkan dengan <
+            if hari_pertama == "" or p["hari"] < hari_pertama:  
                 hari_pertama = p["hari"]
             if p["hari"] in hari_buka:
                 total += p["jumlah"]
@@ -587,20 +535,16 @@ def hitung_saran(m, penjualan, hari_buka):
     if hari_pertama == "":
         return stok_awal, "belum ada penjualan, pakai stok awal"
 
-    # pembagi = berapa hari buka sejak menu ini pertama laku
     pembagi = 0
     for hari in hari_buka:
         if hari >= hari_pertama:
             pembagi += 1
 
-    # [DIUBAH-F] dulu: saran = -(-(total * (100 + buffer_persen)) // (pembagi * 100))
-    # sekarang: bagi biasa pakai //, kalau ada sisa (%) tambah 1 -> pembulatan ke atas
     total_buffer = total * (100 + buffer_persen)
     saran = total_buffer // (pembagi * 100)
     if total_buffer % (pembagi * 100) != 0:
         saran += 1
 
-    # [DIUBAH-F] dulu pakai format :.1f (rata-rata), sekarang tampilkan total & jumlah hari
     ket = f"terjual {total} porsi dalam {pembagi} hari"
     if pembagi < jendela_hari:
         ket += " (perkiraan kasar)"
@@ -614,13 +558,13 @@ def saran_stok():
     print("SARAN STOK".center(55))
     menu = baca_menu()
     penjualan = baca_penjualan()
-    hari_buka = daftar_hari_buka(penjualan)   # [DIUBAH-D] dulu date.today()
+    hari_buka = daftar_hari_buka(penjualan)   
     berubah = False
 
     for m in menu:
         saran, ket = hitung_saran(m, penjualan, hari_buka)
         selisih = saran - m["stok"]
-        tanda = "+" if selisih > 0 else ""   # [DIUBAH-F] dulu {selisih:+d}, sekarang ternary (materi)
+        tanda = "+" if selisih > 0 else ""   
         print(f"\n{m['nama']}: stok {m['stok']}, saran {saran} ({tanda}{selisih})")
         print(f"{ket}")
         if selisih == 0:
@@ -812,8 +756,6 @@ def rekap_penjualan_owner():
             input("Tekan Enter Untuk Kembali...")
 
 def daftar_transaksi(df):
-    # [BARU-G] dulu set(df['tanggal']) dan list.index(); sekarang loop + "not in" (materi)
-    # satu transaksi = satu nilai waktu yang sama
     daftar_waktu = []
     for i in range(len(df)):
         if df.at[i, "tanggal"] not in daftar_waktu:
@@ -821,8 +763,6 @@ def daftar_transaksi(df):
     return daftar_waktu
 
 def nomor_transaksi(df, daftar_waktu):
-    # [BARU-G] dulu daftar_waktu.index(...); sekarang loop biasa
-    # hasil: list nomor transaksi untuk tiap baris df
     nomor_baris = []
     for i in range(len(df)):
         for j in range(len(daftar_waktu)):
@@ -841,7 +781,7 @@ def tampil_rekap():
         input("\nTekan Enter untuk kembali...")
         return
 
-    if len(df) == 0:   # [DIUBAH-G] dulu df.empty
+    if len(df) == 0:   
         print("\nBelum ada data penjualan")
         input("\nTekan Enter untuk kembali...")
         return
@@ -850,7 +790,6 @@ def tampil_rekap():
     print()
     cetak_tabel(df, nomor_transaksi(df, daftar_waktu))
     print("(Kolom No = No. Transaksi)")
-    # [DIUBAH-F][DIUBAH-G] dulu df['x'].sum() dengan format :, ; sekarang sum() biasa (materi Fungsi)
     print(f"\nTotal Transaksi     : {len(daftar_waktu)}")
     print(f"Total Item Terjual  : {sum(df['jumlah'])}")
     print(f"Total Sebelum Diskon: Rp{sum(df['subtotal'])}")
@@ -870,14 +809,13 @@ def hapus_transaksi():
         input("\nTekan Enter untuk kembali...")
         return
 
-    if len(df) == 0:   # [DIUBAH-G] dulu df.empty
+    if len(df) == 0:
         print("\nBelum ada data penjualan.")
         input("\nTekan Enter untuk kembali...")
         return
 
     daftar_waktu = daftar_transaksi(df)
 
-    # [DIUBAH-G] dulu daftar_waktu.index(...), df.values.tolist(), columns.tolist() + tabulate
     print()
     cetak_tabel(df, nomor_transaksi(df, daftar_waktu))
     print("(Kolom No = No. Transaksi)")
@@ -1056,10 +994,8 @@ def transaksi(username):
     if tipe == "3":
         return
 
-    # [DIUBAH-A][DIUBAH-G] dulu menu dibaca sebagai DataFrame + .copy() + .at;
-    # sekarang pakai baca_menu() (list of dictionary) supaya konsisten dengan menu pemilik
     menu = baca_menu()
-    if len(menu) == 0:   # [DIUBAH-G] dulu menu.empty
+    if len(menu) == 0:  
         print("\nBelum ada menu yang tersedia!")
         input("Tekan Enter untuk kembali...")
         return
@@ -1105,12 +1041,11 @@ def transaksi(username):
         if tambah_pesanan == False:
             break
 
-    persen_diskon = 0   # [DIUBAH-F] nama diperbaiki (dulu persen_dsikon); nilainya persen utuh (5), bukan 0.05
+    persen_diskon = 0  
     status_member = "Bukan Member"
     member = konfirmasi("\nPunya Member?")
     if member == True:
         data_member = baca_member()
-        # [DIUBAH-G] dulu data_member["nomor telpon"].values; sekarang casting list() (materi Sequential)
         daftar_telp = list(data_member["nomor telpon"])
         while True:
             no_telp = input("Masukkan No. Telpon Member (b untuk batal): ").strip()
@@ -1130,8 +1065,6 @@ def transaksi(username):
     for p in pesanan:
         total_belanja += p["subtotal"]
 
-    # [DIUBAH-F] dulu round(total_belanja * 0.05); sekarang pakai * dan // (dibulatkan ke bawah,
-    # selisih paling besar Rp1 dibanding sebelumnya)
     total_diskon = total_belanja * persen_diskon // 100
     jumlah_menu = len(pesanan)
     diskon_permenu = total_diskon // jumlah_menu
@@ -1147,7 +1080,7 @@ def transaksi(username):
         total_akhir += p["total"]
 
     lebar = 40
-    waktu = waktu_sekarang()   # [DIUBAH-D] dulu pd.Timestamp.now().strftime(...)
+    waktu = waktu_sekarang()  
     print("\n" + "=" * lebar)
     print("STRUK PEMBELIAN".center(lebar))
     print(f"\nWaktu: {waktu}")
@@ -1186,8 +1119,6 @@ def transaksi(username):
             "keterangan": status_member,
         })
 
-    # [DIUBAH-A][DIUBAH-C] dulu to_csv(mode="a", header=not os.path.exists(...))
-    # sekarang pola CRUD di materi: baca file -> concat -> to_csv. Kalau file belum ada: buat baru.
     try:
         riwayat = pd.read_csv("penjualan.csv")
         riwayat = pd.concat([riwayat, pd.DataFrame(data_pesanan)], ignore_index=True)
@@ -1211,21 +1142,19 @@ def rekap_penjualan():
         input("\nTekan Enter untuk kembali...")
         return
 
-    # [DIUBAH-D] dulu pd.to_datetime + .dt.normalize() + pd.Timestamp.today()
-    # sekarang: cocokkan 10 huruf pertama tanggal ("2026-12-03") dengan tanggal hari ini
     hari_ini = waktu_sekarang()[:10]
     baris_hari_ini = []
     for i in range(len(df)):
         if df.at[i, "tanggal"][:10] == hari_ini:
             baris_hari_ini.append(i)
 
-    if len(baris_hari_ini) == 0:   # [DIUBAH-G] dulu hasil.empty
+    if len(baris_hari_ini) == 0:   
         print("\nBelum ada penjualan hari ini.")
     else:
-        hasil = df.iloc[baris_hari_ini]   # iloc dengan list baris (materi Filtering data)
+        hasil = df.iloc[baris_hari_ini]  
         print()
         tampilkan_tabel(hasil)
-        print(f"\nTotal sebelum diskon : {sum(hasil['subtotal'])}")   # [DIUBAH-G] dulu .sum()
+        print(f"\nTotal sebelum diskon : {sum(hasil['subtotal'])}")   
         print(f"Total diskon         : {sum(hasil['diskon'])}")
         print(f"Total pendapatan     : {sum(hasil['total'])}")
 
@@ -1240,14 +1169,14 @@ def lihat_member():
     if len(member) == 0:
         print("Belum Ada Member")
     else:
-        tampilkan_tabel(member)   # [DIUBAH-B][DIUBAH-G] dulu .copy() dan index += 1
+        tampilkan_tabel(member)  
     input("\nTekan Enter untuk Kembali...")
 
 def tambah_member():
     tampilan_awal()
     print("Tambah Akun Member".center(55))
     member = baca_member()
-    daftar_telp = list(member["nomor telpon"])   # [DIUBAH-G] dulu .values
+    daftar_telp = list(member["nomor telpon"])  
     while True:
         nama = input("\nMasukkan Nama (0 untuk batal): ").strip()
         if nama.lower() == "0":
@@ -1269,7 +1198,6 @@ def tambah_member():
         else:
             break
 
-    # [DIUBAH-A] dulu to_csv(mode="a", header=False); sekarang pola CRUD materi: concat -> to_csv
     data_baru = pd.DataFrame([{"nama": nama, "nomor telpon": nomor}])
     member = pd.concat([member, data_baru], ignore_index=True)
     member.to_csv("member.csv", index=False)
@@ -1284,7 +1212,7 @@ def hapus_member():
         print("Belum ada member")
         input("Tekan enter untuk kembali...")
         return
-    tampilkan_tabel(member)   # [DIUBAH-B][DIUBAH-G] dulu .copy() dan index += 1
+    tampilkan_tabel(member)   
 
     pilih = pilih_nomor("Pilih No. Member yang ingin Dihapus (0 untuk batal): ", len(member), "Member tidak ditemukan")
     if pilih == 0:
@@ -1308,7 +1236,7 @@ def ubah_member():
         input("Tekan enter untuk kembali...")
         return
 
-    tampilkan_tabel(member)   # [DIUBAH-B][DIUBAH-G] dulu .copy() dan index += 1
+    tampilkan_tabel(member) 
 
     pilih = pilih_nomor("Pilih No Member yang ingin diubah (0 untuk batal): ", len(member), "Member tidak ditemukan")
     if pilih == 0:
