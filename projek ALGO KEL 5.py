@@ -940,6 +940,7 @@ def ubah_password(username):
             continue
         elif "," in pw_baru or '"' in pw_baru:
             print("Tidak boleh memakai koma atau tanda kutip!")
+            continue
         else:
             break
     while True:
