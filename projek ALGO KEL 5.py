@@ -931,8 +931,8 @@ def ubah_password(username):
         print("Password Lama Salah")
 
     while True:
-        pw_baru = input("Masukkan Password Baru: ")
-        if pw_baru.strip() == "":
+        pw_baru = input("Masukkan Password Baru: ").strip()
+        if pw_baru == "":
             print("Password tidak boleh kosong atau spasi")
             continue
         elif pw_baru == pw_lama:
